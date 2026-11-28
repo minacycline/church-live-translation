@@ -284,7 +284,14 @@ function saveToken(token) {
 // ---------- bell ----------
 function bell_(title, summary) {
   var id = 'n-' + Utilities.formatDate(new Date(), TZ, 'yyyyMMdd-HHmm') + '-churchbackup-gas';
+  try { MailApp.sendEmail('info@qikproductions.com', title, String(summary) + '\n\nFrom: Google Apps Script "Church App Backup" (owner info@).\nRestore guide: https://docs.google.com/document/d/1-bTXhw2jfuEB0-Kb-BRLYruy_RXNtHOVbMMFKctY6Fw/edit'); } catch (e) {}
   SpreadsheetApp.openById(BELL_SHEET).getSheetByName('Sheet1').appendRow([id, new Date().toISOString(), title, String(summary).slice(0, 500), 'Google Apps Script "Church App Backup" (owner info@)', 'Church app backup (Google)', 'issue', '']);
+}
+
+// Run once by hand to allow email and check it arrives.
+function testAlertEmail() {
+  MailApp.sendEmail('info@qikproductions.com', 'Church backup alerts: test email', 'This is a one-time test. Church backup problems from the Google script will now be emailed here as well as posted to the dashboard bell.');
+  return 'sent';
 }
 
 // ---------- one-time setup: nightly at 2 AM and a 5 AM catch-up ----------
