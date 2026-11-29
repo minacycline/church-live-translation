@@ -39,9 +39,17 @@
   // the fourth dot is the microphone: grey until tested; a tap listens for about 3 seconds and says what it heard
   function micDotTest(){if(MICDOT.busy||running)return;MICDOT.busy=true;DOTTIP=3;readyRefresh();
     micTest().then(function(r){MICDOT={ok:!!r[0],msg:r[1],busy:false}},function(){MICDOT={ok:false,msg:'The microphone could not be tested on this device',busy:false}}).then(function(){dbg('MIC DOT '+(MICDOT.ok?'ok ':'FAIL ')+MICDOT.msg);DOTTIP=3;readyRefresh()})}
-  function readyDots(list){var el=document.getElementById('readyDots');if(!el)return;
-    el.innerHTML=list.map(function(x,i){return '<button type="button" data-i="'+i+'" class="'+(x[0]===null?'idle':x[0]?'':'no')+'" aria-label="'+esc(x[1])+'"><i></i></button>'}).join('')+(DOTTIP>=0&&list[DOTTIP]?'<div id="dotTip" role="status">'+esc(list[DOTTIP][1])+'</div>':'');}
-  document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('#readyDots button');if(MICDOT.busy)return;if(b&&+b.getAttribute('data-i')===3&&(MICDOT.ok!==true||DOTTIP===3)){micDotTest();return}var was=DOTTIP;DOTTIP=b?(+b.getAttribute('data-i')===DOTTIP?-1:+b.getAttribute('data-i')):-1;if(was!==DOTTIP)readyRefresh()});
+  function micBtnSet(){var b=document.getElementById('micBtn');if(!b)return;
+    var show=!running&&!(typeof isScreen==='function'&&isScreen())&&(typeof roleChosen!=='function'||roleChosen());b.hidden=!show;if(!show)return;
+    var en,ar,cls;
+    if(MICDOT.busy){en='Opening microphone…';ar='جارٍ فتح الميكروفون…';cls='busy'}
+    else if(MICDOT.ok===true){en='Microphone is ready';ar='الميكروفون جاهز';cls='ok'}
+    else if(MICDOT.ok===false){en='Microphone problem. Tap here to try again';ar='مشكلة في الميكروفون. اضغط هنا للمحاولة مرة أخرى';cls='no'}
+    else{en='Please tap here to open microphone';ar='من فضلك اضغط هنا لفتح الميكروفون';cls='pulse'}
+    b.className=cls;b.setAttribute('aria-label',en);document.getElementById('micEn').textContent=en;document.getElementById('micAr').textContent=ar;document.getElementById('micMsg').textContent=(!MICDOT.busy&&MICDOT.ok!==null&&MICDOT.msg)?MICDOT.msg:''}
+  function readyDots(list){var el=document.getElementById('readyDots');if(!el)return;micBtnSet();
+    el.innerHTML=list.map(function(x,i){return '<button type="button" data-i="'+i+'" class="'+(x[0]===null?'idle':x[0]?'':'no')+'" aria-label="'+esc(x[1])+'"><i></i></button>'}).join('')+(DOTTIP>=0&&DOTTIP!==3&&list[DOTTIP]?'<div id="dotTip" role="status">'+esc(list[DOTTIP][1])+'</div>':'');}
+  document.addEventListener('click',function(e){var mb=e.target&&e.target.closest&&e.target.closest('#micBtn');if(mb){if(!MICDOT.busy&&!running)micDotTest();return}var b=e.target&&e.target.closest&&e.target.closest('#readyDots button');if(MICDOT.busy)return;if(b&&+b.getAttribute('data-i')===3&&(MICDOT.ok!==true||DOTTIP===3)){micDotTest();return}var was=DOTTIP;DOTTIP=b?(+b.getAttribute('data-i')===DOTTIP?-1:+b.getAttribute('data-i')):-1;if(was!==DOTTIP)readyRefresh()});
   // ---- check before the service: opens the microphone for a few seconds and asks each outside service for a real answer ----
   var READYCHK={at:0,rows:[],busy:false};
   async function micTest(){
