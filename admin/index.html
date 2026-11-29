@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v160">
+<meta name="build" content="v162">
 <base href="../">
 <meta name="view" content="admin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -970,16 +970,19 @@ body.running #en p .draft{opacity:1}
   // ---- three dots next to Start: green when ready, tap one to see what it means ----
   var DOTTIP=-1,MICDOT={ok:null,msg:'Microphone not tested yet. Tap this dot to test it.',busy:false};
   // the fourth dot is the microphone: grey until tested; a tap listens for about 3 seconds and says what it heard
-  function micDotTest(){if(MICDOT.busy||running)return;MICDOT.busy=true;DOTTIP=3;readyRefresh();
-    micTest().then(function(r){MICDOT={ok:!!r[0],msg:r[1],busy:false}},function(){MICDOT={ok:false,msg:'The microphone could not be tested on this device',busy:false}}).then(function(){dbg('MIC DOT '+(MICDOT.ok?'ok ':'FAIL ')+MICDOT.msg);DOTTIP=3;readyRefresh()})}
+  // v162: the button only asks the device to open the microphone and closes it again. Silence is never a failure, and the button is redrawn here, not through render() (render does nothing once captions are on the screen)
+  async function micOpenQuick(){var st=null;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})}catch(e){return [false,micMsg(e)+' Then check again.']}
+    try{st.getTracks().forEach(function(t){t.stop()})}catch(e){}return [true,'Microphone is open']}
+  function micDotTest(){if(MICDOT.busy||running)return;MICDOT.busy=true;DOTTIP=3;micBtnSet();readyRefresh();
+    micOpenQuick().then(function(r){MICDOT={ok:!!r[0],msg:r[1],busy:false}},function(){MICDOT={ok:false,msg:'The microphone could not be opened on this device',busy:false}}).then(function(){dbg('MIC DOT '+(MICDOT.ok?'ok ':'FAIL ')+MICDOT.msg);DOTTIP=3;micBtnSet();readyRefresh()})}
   function micBtnSet(){var b=document.getElementById('micBtn');if(!b)return;
     var show=!running&&!(typeof isScreen==='function'&&isScreen())&&(typeof roleChosen!=='function'||roleChosen());b.hidden=!show;if(!show)return;
     var en,ar,cls;
     if(MICDOT.busy){en='Opening microphone…';ar='جارٍ فتح الميكروفون…';cls='busy'}
-    else if(MICDOT.ok===true){en='Microphone is ready';ar='الميكروفون جاهز';cls='ok'}
+    else if(MICDOT.ok===true){en='Microphone is open';ar='الميكروفون مفتوح';cls='ok'}
     else if(MICDOT.ok===false){en='Microphone problem. Tap here to try again';ar='مشكلة في الميكروفون. اضغط هنا للمحاولة مرة أخرى';cls='no'}
     else{en='Please tap here to open microphone';ar='من فضلك اضغط هنا لفتح الميكروفون';cls='pulse'}
-    b.className=cls;b.setAttribute('aria-label',en);document.getElementById('micEn').textContent=en;document.getElementById('micAr').textContent=ar;document.getElementById('micMsg').textContent=(!MICDOT.busy&&MICDOT.ok!==null&&MICDOT.msg)?MICDOT.msg:''}
+    b.className=cls;b.setAttribute('aria-label',en);document.getElementById('micEn').textContent=en;document.getElementById('micAr').textContent=ar;document.getElementById('micMsg').textContent=(!MICDOT.busy&&MICDOT.ok===false&&MICDOT.msg)?MICDOT.msg:''}
   function readyDots(list){var el=document.getElementById('readyDots');if(!el)return;micBtnSet();
     el.innerHTML=list.map(function(x,i){return '<button type="button" data-i="'+i+'" class="'+(x[0]===null?'idle':x[0]?'':'no')+'" aria-label="'+esc(x[1])+'"><i></i></button>'}).join('')+(DOTTIP>=0&&DOTTIP!==3&&list[DOTTIP]?'<div id="dotTip" role="status">'+esc(list[DOTTIP][1])+'</div>':'');}
   document.addEventListener('click',function(e){var mb=e.target&&e.target.closest&&e.target.closest('#micBtn');if(mb){if(!MICDOT.busy&&!running)micDotTest();return}var b=e.target&&e.target.closest&&e.target.closest('#readyDots button');if(MICDOT.busy)return;if(b&&+b.getAttribute('data-i')===3&&(MICDOT.ok!==true||DOTTIP===3)){micDotTest();return}var was=DOTTIP;DOTTIP=b?(+b.getAttribute('data-i')===DOTTIP?-1:+b.getAttribute('data-i')):-1;if(was!==DOTTIP)readyRefresh()});
