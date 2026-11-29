@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v159">
+<meta name="build" content="v160">
 <base href="../">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -240,6 +240,24 @@ body.running #readyDots,body.viewing #readyDots{display:none}
 #readyDots button.idle i{background:#c3c7cf}
 #readyDots button.no i{background:#fff;border:3px solid #b45309;box-sizing:border-box}
 #readyDots button:focus-visible{outline:2px solid var(--fg)}
+/* v160: one big microphone button above Start (replaces the small fourth dot) */
+#readyDots button[data-i="3"]{display:none}
+body:not(.running):not(.viewing) footer{flex-wrap:wrap}
+#micBtn{all:unset;box-sizing:border-box;cursor:pointer;flex:1 0 100%;order:-1;display:flex;align-items:center;justify-content:center;gap:12px;min-height:68px;height:auto;padding:10px 18px;border-radius:34px;background:#2f7d4f;color:#fff;text-align:center}
+#micBtn[hidden],body.running #micBtn,body.viewing #micBtn{display:none}
+#micBtn .micTxt{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.25}
+#micEn{font-size:17px;font-weight:700}
+#micAr{font-size:19px;font-weight:700;line-height:1.4}
+#micMsg{font-size:13px;font-weight:400;opacity:.95;margin-top:2px}
+#micMsg:empty{display:none}
+#micBtn:active{transform:scale(.98)}
+#micBtn:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+#micBtn.ok{background:#e5e7eb;color:#374151}
+#micBtn.no{background:#b45309}
+#micBtn.busy{opacity:.85}
+#micBtn.pulse{animation:micPulse 1.6s infinite}
+@keyframes micPulse{0%{box-shadow:0 0 0 0 rgba(47,125,79,.5)}100%{box-shadow:0 0 0 14px rgba(47,125,79,0)}}
+@media (prefers-reduced-motion:reduce){#micBtn.pulse{animation:none}}
 #dotTip{position:absolute;left:0;bottom:calc(100% + 8px);background:var(--fg);color:#fff;font-size:15px;line-height:1.35;padding:8px 12px;border-radius:10px;white-space:normal;width:max-content;max-width:min(78vw,340px);z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 
 /* v120: Cost table (admin link only): one line per month, tap a month for the days used */
@@ -485,6 +503,7 @@ body.running #en p .draft{opacity:1}
 </main>
 
 <footer>
+  <button id="micBtn" type="button" hidden><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg><span class="micTxt"><span id="micEn"></span><span id="micAr" lang="ar" dir="rtl"></span><span id="micMsg"></span></span></button>
   <span id="readyDots" role="group" aria-label="Ready checks"></span>
   <button id="go">Start</button>
   <button id="pause" type="button">Pause</button>
@@ -952,9 +971,17 @@ body.running #en p .draft{opacity:1}
   // the fourth dot is the microphone: grey until tested; a tap listens for about 3 seconds and says what it heard
   function micDotTest(){if(MICDOT.busy||running)return;MICDOT.busy=true;DOTTIP=3;readyRefresh();
     micTest().then(function(r){MICDOT={ok:!!r[0],msg:r[1],busy:false}},function(){MICDOT={ok:false,msg:'The microphone could not be tested on this device',busy:false}}).then(function(){dbg('MIC DOT '+(MICDOT.ok?'ok ':'FAIL ')+MICDOT.msg);DOTTIP=3;readyRefresh()})}
-  function readyDots(list){var el=document.getElementById('readyDots');if(!el)return;
-    el.innerHTML=list.map(function(x,i){return '<button type="button" data-i="'+i+'" class="'+(x[0]===null?'idle':x[0]?'':'no')+'" aria-label="'+esc(x[1])+'"><i></i></button>'}).join('')+(DOTTIP>=0&&list[DOTTIP]?'<div id="dotTip" role="status">'+esc(list[DOTTIP][1])+'</div>':'');}
-  document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('#readyDots button');if(MICDOT.busy)return;if(b&&+b.getAttribute('data-i')===3&&(MICDOT.ok!==true||DOTTIP===3)){micDotTest();return}var was=DOTTIP;DOTTIP=b?(+b.getAttribute('data-i')===DOTTIP?-1:+b.getAttribute('data-i')):-1;if(was!==DOTTIP)readyRefresh()});
+  function micBtnSet(){var b=document.getElementById('micBtn');if(!b)return;
+    var show=!running&&!(typeof isScreen==='function'&&isScreen())&&(typeof roleChosen!=='function'||roleChosen());b.hidden=!show;if(!show)return;
+    var en,ar,cls;
+    if(MICDOT.busy){en='Opening microphone…';ar='جارٍ فتح الميكروفون…';cls='busy'}
+    else if(MICDOT.ok===true){en='Microphone is ready';ar='الميكروفون جاهز';cls='ok'}
+    else if(MICDOT.ok===false){en='Microphone problem. Tap here to try again';ar='مشكلة في الميكروفون. اضغط هنا للمحاولة مرة أخرى';cls='no'}
+    else{en='Please tap here to open microphone';ar='من فضلك اضغط هنا لفتح الميكروفون';cls='pulse'}
+    b.className=cls;b.setAttribute('aria-label',en);document.getElementById('micEn').textContent=en;document.getElementById('micAr').textContent=ar;document.getElementById('micMsg').textContent=(!MICDOT.busy&&MICDOT.ok!==null&&MICDOT.msg)?MICDOT.msg:''}
+  function readyDots(list){var el=document.getElementById('readyDots');if(!el)return;micBtnSet();
+    el.innerHTML=list.map(function(x,i){return '<button type="button" data-i="'+i+'" class="'+(x[0]===null?'idle':x[0]?'':'no')+'" aria-label="'+esc(x[1])+'"><i></i></button>'}).join('')+(DOTTIP>=0&&DOTTIP!==3&&list[DOTTIP]?'<div id="dotTip" role="status">'+esc(list[DOTTIP][1])+'</div>':'');}
+  document.addEventListener('click',function(e){var mb=e.target&&e.target.closest&&e.target.closest('#micBtn');if(mb){if(!MICDOT.busy&&!running)micDotTest();return}var b=e.target&&e.target.closest&&e.target.closest('#readyDots button');if(MICDOT.busy)return;if(b&&+b.getAttribute('data-i')===3&&(MICDOT.ok!==true||DOTTIP===3)){micDotTest();return}var was=DOTTIP;DOTTIP=b?(+b.getAttribute('data-i')===DOTTIP?-1:+b.getAttribute('data-i')):-1;if(was!==DOTTIP)readyRefresh()});
   // ---- check before the service: opens the microphone for a few seconds and asks each outside service for a real answer ----
   var READYCHK={at:0,rows:[],busy:false};
   async function micTest(){
