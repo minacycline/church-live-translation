@@ -93,6 +93,24 @@ body.running #readyDots,body.viewing #readyDots{display:none}
 #readyDots button.idle i{background:#c3c7cf}
 #readyDots button.no i{background:#fff;border:3px solid #b45309;box-sizing:border-box}
 #readyDots button:focus-visible{outline:2px solid var(--fg)}
+/* v160: one big microphone button above Start (replaces the small fourth dot) */
+#readyDots button[data-i="3"]{display:none}
+body:not(.running):not(.viewing) footer{flex-wrap:wrap}
+#micBtn{all:unset;box-sizing:border-box;cursor:pointer;flex:1 0 100%;order:-1;display:flex;align-items:center;justify-content:center;gap:12px;min-height:68px;height:auto;padding:10px 18px;border-radius:34px;background:#2f7d4f;color:#fff;text-align:center}
+#micBtn[hidden],body.running #micBtn,body.viewing #micBtn{display:none}
+#micBtn .micTxt{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.25}
+#micEn{font-size:17px;font-weight:700}
+#micAr{font-size:19px;font-weight:700;line-height:1.4}
+#micMsg{font-size:13px;font-weight:400;opacity:.95;margin-top:2px}
+#micMsg:empty{display:none}
+#micBtn:active{transform:scale(.98)}
+#micBtn:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+#micBtn.ok{background:#e5e7eb;color:#374151}
+#micBtn.no{background:#b45309}
+#micBtn.busy{opacity:.85}
+#micBtn.pulse{animation:micPulse 1.6s infinite}
+@keyframes micPulse{0%{box-shadow:0 0 0 0 rgba(47,125,79,.5)}100%{box-shadow:0 0 0 14px rgba(47,125,79,0)}}
+@media (prefers-reduced-motion:reduce){#micBtn.pulse{animation:none}}
 #dotTip{position:absolute;left:0;bottom:calc(100% + 8px);background:var(--fg);color:#fff;font-size:15px;line-height:1.35;padding:8px 12px;border-radius:10px;white-space:normal;width:max-content;max-width:min(78vw,340px);z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 
 /* v120: Cost table (admin link only): one line per month, tap a month for the days used */
