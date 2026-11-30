@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v163">
+<meta name="build" content="v164">
 <base href="../">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -412,20 +412,20 @@ body.fs.idle:not(.running):not(.viewing),body.fs.idle.paused{cursor:auto}
 @media (max-width:380px){body header #logo{height:30px;padding:3px 5px}body header .titlerow{gap:5px}body header .icon{min-width:34px;padding:0 5px}body footer #go:not(.stop){font-size:21px;padding:.6em .8em}body footer{gap:6px}}
 body.closed #en{visibility:hidden}
 #admTag{position:fixed;right:0;bottom:0;z-index:99;background:#16171a;color:#fff;font:700 11px system-ui,sans-serif;letter-spacing:.08em;padding:3px 9px;border-radius:8px 0 0 0;pointer-events:none}
-/* v163: choice of translation (first screen), the small change link under Start, and Arabic captions right to left */
-#dirPick{position:fixed;inset:0;z-index:110;background:#fff;color:#16171a;display:flex;align-items:center;justify-content:center;padding:24px;font-family:-apple-system,"Segoe UI",system-ui,sans-serif;overflow:auto}
-#dirPick[hidden]{display:none}
-#dirPick .dpIn{width:100%;max-width:560px;display:flex;flex-direction:column;gap:16px;text-align:center}
-#dpChurch{font-size:15px;color:#4b5563}#dpChurch:empty{display:none}
-#dirPick .dpTitle{font-size:22px;font-weight:700;margin-bottom:6px}
+/* v164: the choice of translation sits on the start screen itself: the chosen box grows, the other turns grey and smaller, then the microphone button and Start appear */
+#dirPick{flex:1 0 100%;order:-2;display:flex;flex-direction:column;gap:10px;font-family:-apple-system,"Segoe UI",system-ui,sans-serif}
+#dirPick[hidden],body.running #dirPick,body.viewing #dirPick{display:none}
+#dirPick .dpTitle{text-align:center;font-size:17px;font-weight:700;color:var(--fg)}
 #dirPick span[lang=ar]{display:block;font-family:"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;letter-spacing:0}
-#dirPick .dpTitle span{font-size:20px;margin-top:4px}
-#dirPick .dpBtn{display:block;width:100%;border-radius:16px;padding:clamp(22px,5vh,44px) 16px;font:700 clamp(22px,4vw,30px)/1.2 -apple-system,"Segoe UI",system-ui,sans-serif;cursor:pointer}
-#dirPick .dpBtn span{font-size:.85em;margin-top:8px}
+#dirPick .dpTitle span{font-size:16px;margin-top:2px}
+#dirPick .dpRow{display:flex;gap:10px;align-items:center}
+#dirPick .dpBtn{flex:1 1 0;min-width:0;border-radius:16px;padding:16px 8px;font:700 clamp(16px,3.4vw,24px)/1.2 -apple-system,"Segoe UI",system-ui,sans-serif;cursor:pointer;transition:flex-grow .35s ease,padding .35s ease,font-size .35s ease,transform .35s ease,opacity .35s ease,background-color .35s,border-color .35s,color .35s}
+#dirPick .dpBtn span{font-size:.85em;margin-top:6px}
 #dirAE{background:#f0fdf4;border:3px solid #16a34a;color:#14532d}
 #dirEA{background:#eff6ff;border:3px solid #1d4ed8;color:#1e3a8a}
-#dirChange{background:none;border:0;color:#1d4ed8;font:500 14px system-ui,sans-serif;text-decoration:underline;padding:6px 10px;cursor:pointer;white-space:nowrap}
-body.running #dirChange,body.viewing #dirChange,#dirChange:empty{display:none}
+#dirPick.picked .dpBtn.on{flex-grow:2.6;padding:26px 10px;font-size:clamp(19px,4.2vw,30px)}
+#dirPick.picked .dpBtn.off{background:#f3f4f6;border-color:#d1d5db;color:#9ca3af;opacity:.85;transform:scale(.92)}
+body:not(.dirset) #micBtn,body:not(.dirset) #go{display:none!important}
 body.ea #en{direction:rtl;text-align:right;font-family:"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;letter-spacing:0!important;line-height:1.35}
 body.ea #en p,body.ea #en p.cur{letter-spacing:0!important}
 body.ea #liveTag,body.ea #betaNoteB,body.ea #closingLine{font-family:"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;letter-spacing:0}
@@ -437,7 +437,6 @@ body.running.ea #en p.cur{color:#0b1220;background:#bae6fd} /* v163: the Arabic 
 <div style="position:fixed;left:0;bottom:0;z-index:99;background:#6d28d9;color:#fff;font:700 11px system-ui,sans-serif;letter-spacing:.08em;padding:3px 9px;border-radius:0 8px 0 0;pointer-events:none">TEST VERSION</div>
 <div id="closing" hidden><div id="closingLine">Glory be to God Forever, Amen!</div><div id="closingBtns"><button type="button" id="closeBack">Return</button><button type="button" id="closeNew">Start over</button></div></div>
 <div id="alert"></div>
-<div id="dirPick" hidden><div class="dpIn"><div id="dpChurch"></div><div class="dpTitle">Choose translation<span lang="ar" dir="rtl">اختر الترجمة</span></div><button type="button" id="dirAE" class="dpBtn">Arabic → English<span lang="ar" dir="rtl">عربي ← إنجليزي</span></button><button type="button" id="dirEA" class="dpBtn">English → Arabic<span lang="ar" dir="rtl">إنجليزي ← عربي</span></button></div></div>
 <div id="resume" hidden><button type="button" id="resumeBtn">Tap to resume translation</button><div id="resumeWhy"></div></div>
 <div id="liveTag" aria-hidden="true"><span id="liveTagA">Live Translation</span><span id="liveTagB">Translated live, so a few words may be off. Thank you for your patience.</span></div>
 <div id="betaNote" aria-hidden="true"><span id="betaNoteA"></span><span id="betaNoteB">Best accuracy when the speaker is close to the microphone.</span></div>
@@ -523,10 +522,10 @@ body.running #en p .draft{opacity:1}
 </main>
 
 <footer>
+  <div id="dirPick" hidden><div class="dpTitle">Choose translation<span lang="ar" dir="rtl">اختر الترجمة</span></div><div class="dpRow"><button type="button" id="dirAE" class="dpBtn">Arabic → English<span lang="ar" dir="rtl">عربي ← إنجليزي</span></button><button type="button" id="dirEA" class="dpBtn">English → Arabic<span lang="ar" dir="rtl">إنجليزي ← عربي</span></button></div></div>
   <button id="micBtn" type="button" hidden><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg><span class="micTxt"><span id="micEn"></span><span id="micAr" lang="ar" dir="rtl"></span><span id="micMsg"></span></span></button>
   <span id="readyDots" role="group" aria-label="Ready checks"></span>
   <button id="go">Start</button>
-  <button id="dirChange" type="button"></button>
   <button id="pause" type="button">Pause</button>
   <div id="sideMeter" title="Sound level: rises and turns green when it hears the speaker"><i></i></div>
   <span id="meter" title="Microphone level; green when the speaker's voice is detected"><i></i></span>
@@ -2002,7 +2001,7 @@ body.running #en p .draft{opacity:1}
       .catch(function(e){var i=lines.indexOf(item);if(i>-1)lines.splice(i,1);render();setStatus('Translation problem: '+e.message)}).then(function(){qDepth=Math.max(0,qDepth-1)});
   }
 
-  // ---- v163: English to Arabic (TEST LINK ONLY until Mina says publish) ----
+  // ---- v163/v164: English to Arabic (TEST LINK ONLY until Mina says publish) ----
   // The first screen asks which way to translate. Arabic to English is the app as it always was, untouched.
   // English to Arabic hears English (Soniox, English hint, no Soniox translation) and Claude writes formal Arabic (فصحى), shown right to left.
   // Step 1 of 2: no fixed prayers or Bible verses yet in this direction (step 2).
@@ -2018,19 +2017,18 @@ body.running #en p .draft{opacity:1}
     try{var g=$('liveTag');if(g&&!g.classList.contains('weak'))$('liveTagA').textContent=T.tagA;$('liveTagB').textContent=T.tagB;g.setAttribute('dir',ea?'rtl':'ltr')}catch(e){}
     try{MIC_TIP=T.tip;MIC_LOW=T.low;var bn=$('betaNote');$('betaNoteB').textContent=bn&&bn.classList.contains('low')?T.low:T.tip}catch(e){}
     try{$('closingLine').textContent=T.close;$('closingLine').setAttribute('dir',ea?'rtl':'ltr')}catch(e){}
-    try{$('dirChange').textContent=T.change}catch(e){}
-    try{$('dirPick').hidden=true;document.body.classList.remove('dirpick')}catch(e){}
+    try{$('dirPick').classList.add('picked');$('dirAE').className='dpBtn '+(ea?'off':'on');$('dirEA').className='dpBtn '+(ea?'on':'off');document.body.classList.add('dirset')}catch(e){} // v164: the choice stays on the same screen, the chosen box grows and the other greys out
     if(!quiet)dbg('DIRECTION chosen: '+(ea?'English to Arabic':'Arabic to English'));
     try{render()}catch(e){}
   }
   function showDirPick(){
     if(running||!EA_ON)return;try{if(typeof isScreen==='function'&&isScreen())return}catch(e){}try{if(VIEW&&VIEW.on)return}catch(e){}
-    DIRSET=false;try{var t=String(S.get('title','')||'').trim();if(/^live translation$/i.test(t))t='';$('dpChurch').textContent=t}catch(e){}
-    try{$('dirPick').hidden=false;document.body.classList.add('dirpick')}catch(e){}
+    DIRSET=false;
+    try{var dp=$('dirPick');dp.hidden=false;dp.classList.remove('picked');$('dirAE').className='dpBtn';$('dirEA').className='dpBtn';document.body.classList.remove('dirset')}catch(e){}
   }
-  try{$('dirAE').onclick=function(){applyDir('ae')};$('dirEA').onclick=function(){applyDir('ea')};$('dirChange').onclick=function(){showDirPick()}}catch(e){}
+  try{$('dirAE').onclick=function(){applyDir('ae')};$('dirEA').onclick=function(){applyDir('ea')}}catch(e){}
   var EA_ON=/\/test\//.test(location.pathname)||[].some.call(document.querySelectorAll('body>div'),function(d){return d.textContent==='TEST VERSION'}); // v163: Mina 2026-11-30: English to Arabic and the choice screen stay on the TEST pages only (for weeks) until he says otherwise; the church link stays Arabic to English even if a later build is published
-  setTimeout(function(){if(!EA_ON){applyDir('ae',true);try{$('dirChange').hidden=true}catch(e){}return}if(!DIRSET)showDirPick()},0);
+  setTimeout(function(){if(!EA_ON){applyDir('ae',true);try{$('dirPick').hidden=true}catch(e){}return}if(!DIRSET)showDirPick()},0);
 
   // what Soniox is told before the sound starts, in this direction: English, the church's English words, no translation
   function sxStartEA(){
