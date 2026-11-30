@@ -289,4 +289,16 @@ body.ea #en p,body.ea #en p.cur{letter-spacing:0!important}
 body.ea #liveTag,body.ea #betaNoteB,body.ea #closingLine{font-family:"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;letter-spacing:0}
 body.ea #betaNoteB{direction:rtl}
 body.running.ea #en p.cur{color:#0b1220;background:#bae6fd} /* v163: the Arabic sentence being shown is black on a light blue box; English is unchanged */
+/* v167 (test pages only): calmer start screen: church name instead of the big title, no extra icons, no heading over the two boxes, one button that opens the microphone and then becomes Start; status dots only when something is wrong; Restart only while translating */
+body.tst:not(.running) #stat,body.tst:not(.running) #fsDown,body.tst:not(.running) #fsUp,body.tst:not(.running) #fsBtn,body.tst:not(.running) #rst{display:none!important}
+body.tst:not(.running) #title{visibility:hidden}
+body.tst #dirPick .dpTitle{display:none}
+body.tst #dirPick .dpBtn.off span{display:none}
+body.tst:not(.running) #readyDots:not(:has(button.no)){display:none}
+body.tst:not(.running):not(.micok) #go{display:none!important}
+body.tst.micok:not(.running) #micBtn{display:none!important}
+body.tst:not(.running) #go{flex:1 0 100%;min-height:64px;border-radius:32px;font-size:22px}
+#en .ready h1.tstName{font-size:clamp(22px,5vw,40px)!important;line-height:1.2;margin:0 0 10px;text-align:center;letter-spacing:0}
+.tstSub{font-size:clamp(14px,2.6vw,18px);opacity:.6;text-align:center}
+.tstSub span{font-family:"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif}
 </style>
