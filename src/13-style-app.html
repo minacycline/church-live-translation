@@ -32,7 +32,7 @@ body.running:not(.viewing):not(.noframe)::after{content:'';position:fixed;top:0;
 #liveTag.weak{background:#b45309}
 #liveTag{display:none;position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:56;background:#d92d20;color:#fff;font-size:12px;font-weight:700;letter-spacing:.12em;padding:3px 12px 4px;border-radius:0 0 10px 10px;pointer-events:none}
 body.running:not(.viewing):not(.noframe) #liveTag{display:block;text-align:center;white-space:nowrap} /* v147: top = Live Translation with the excuse note under it; bottom = the church name (nothing when no name is set) */
-#liveTagA{display:block}#liveTagB{display:block;font-size:11px;line-height:14px;font-weight:400;letter-spacing:.02em}#liveTag.weak #liveTagB{display:none}
+#liveTagA{display:block}#liveTagB{display:block;font-size:11px;line-height:14px;font-weight:400;letter-spacing:.02em}#liveTag.weak #liveTagB{display:block;font-weight:600}
 /* v159: the top note is longer and may wrap on a phone; the bottom has two lines (church name, then a microphone tip) and turns amber with a notice while the speaker sounds far from the microphone */
 body.running:not(.viewing):not(.noframe) #liveTag,body.running:not(.viewing):not(.noframe) #betaNote{left:0;right:0;margin:0 auto;transform:none;width:-webkit-fit-content;width:fit-content;max-width:calc(100vw - 20px);box-sizing:border-box}#liveTagB{white-space:normal}
 body.running:not(.viewing):not(.noframe) footer{padding-bottom:38px} /* room for the second line of the bottom tag under the buttons */
