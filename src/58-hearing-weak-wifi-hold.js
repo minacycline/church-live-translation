@@ -4,7 +4,11 @@
   var HOLD_SEC=120,HOLD_MAX=20000,HOLD={on:false,since:0,q:[],n:0,ring:[],sentN:0,finN:0,msgAt:0,jam:0,drain:[],dn:0,told:false,boot:false};
   // v96 weak Wi-Fi: up to 2 minutes of speech is kept during a drop (it was 25 s), it is never thrown away while the line is being retried,
   // and when the line returns the kept sound goes up at a steady pace (about 5 times normal speed) so a weak line is not flooded and dropped again.
-  function holdNote(t){try{var g=$('liveTag'),a=$('liveTagA');if(!g||!a)return;a.textContent=t||(DIR==='ea'?EA_TXT.tagA:'Live Translation');g.classList.toggle('weak',!!t)}catch(e){}}
+  // v168: Mina 2026-11-30: weak Wi-Fi now says in BOTH languages that the translation may be delayed (the language being shown first), and the normal two lines come back when the line is good
+  var WIFI_EN='Weak Wi-Fi: the translation may be delayed.',WIFI_AR='ضعف في شبكة الإنترنت: قد تتأخر الترجمة قليلًا.';
+  function holdNote(t){try{var g=$('liveTag'),a=$('liveTagA'),b=$('liveTagB');if(!g||!a)return;var ea=DIR==='ea',T=ea?EA_TXT:AE_TXT;
+    if(t){a.textContent=ea?WIFI_AR:WIFI_EN;if(b){b.textContent=ea?WIFI_EN:WIFI_AR;b.setAttribute('dir',ea?'ltr':'rtl')}g.title=t}else{a.textContent=T.tagA;if(b){b.textContent=T.tagB;b.removeAttribute('dir')}g.title=''}
+    g.classList.toggle('weak',!!t)}catch(e){}}
   setInterval(function(){
     if(!HOLD.drain.length)return;var ws=DG.ws;if(!ws||ws.readyState!==1||!DG.live)return;
     var sent=0;while(HOLD.drain.length&&sent<SR16*0.5&&ws.bufferedAmount<48000){var f=HOLD.drain.shift();HOLD.dn-=f.length;sent+=f.length;dgSend(ws,f)}

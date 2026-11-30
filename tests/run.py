@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 PAGE = sys.argv[1] if len(sys.argv) > 1 else "test/index.html"
 EXPORT = ("window.__h={fix:function(t){return applyFixes(fixNames(cleanHeard(t,true)))},terms:function(){return sxStart().context.terms},"
  "ctxLen:function(){return JSON.stringify(sxStart().context).length},sxMessage:function(m){return sxMessage(m,DG.ws)},onFinal:onFinal,"
- "lines:function(){return lines},DG:DG,setSX:function(x){SX=x},dbg:function(){return DBG.slice()},run:function(v){running=v;DBG0=Date.now()},state:function(){return (running?1:0)+(paused?2:0)},low:{tick:lowTick,reset:lowReset},began:function(v){if(v!==undefined)sessionBegan=v;return sessionBegan},cy:{date:copticDate,seasons:churchSeasons,terms:dateTerms,note:dateNote,saints:saintNames,month:monthRepair},safe:function(a,b){return fixSafe(a,b,'')},gloss:function(a){return groqGlossary(a,'')},dir:function(d){applyDir(d,true)},cfg:function(){return sxStart()},glossEA:function(t){return glossEA(t)},picked:function(){return {dir:DIR,set:DIRSET,shown:!document.getElementById('dirPick').hidden&&!document.body.classList.contains('dirset'),go:getComputedStyle(document.getElementById('go')).display!=='none',mic:getComputedStyle(document.getElementById('micBtn')).display!=='none',on:document.getElementById('dirEA').className,ea:document.body.classList.contains('ea'),rtl:document.getElementById('en').getAttribute('dir'),tag:document.getElementById('liveTagA').textContent,close:document.getElementById('closingLine').textContent}}};")
+ "lines:function(){return lines},DG:DG,setSX:function(x){SX=x},dbg:function(){return DBG.slice()},run:function(v){running=v;DBG0=Date.now()},state:function(){return (running?1:0)+(paused?2:0)},low:{tick:lowTick,reset:lowReset},began:function(v){if(v!==undefined)sessionBegan=v;return sessionBegan},cy:{date:copticDate,seasons:churchSeasons,terms:dateTerms,note:dateNote,saints:saintNames,month:monthRepair},safe:function(a,b){return fixSafe(a,b,'')},gloss:function(a){return groqGlossary(a,'')},dir:function(d){applyDir(d,true)},cfg:function(){return sxStart()},glossEA:function(t){return glossEA(t)},brk:function(t){return sxBreakEn(t.split(/(?= )/).map(function(w){return [w,0.9]}))},hold:function(t){holdNote(t);var g=document.getElementById('liveTag');return {a:document.getElementById('liveTagA').textContent,b:document.getElementById('liveTagB').textContent,weak:g.classList.contains('weak'),bshow:getComputedStyle(document.getElementById('liveTagB')).display}},sysEA:function(){return SYS_EA},verseEA:function(t){var v=verseEA(t);return v?v.r:''},picked:function(){return {dir:DIR,set:DIRSET,shown:!document.getElementById('dirPick').hidden&&!document.body.classList.contains('dirset'),go:getComputedStyle(document.getElementById('go')).display!=='none',mic:getComputedStyle(document.getElementById('micBtn')).display!=='none',on:document.getElementById('dirEA').className,ea:document.body.classList.contains('ea'),rtl:document.getElementById('en').getAttribute('dir'),tag:document.getElementById('liveTagA').textContent,close:document.getElementById('closingLine').textContent}}};")
 M = {"delay": 0.3, "fail_until": 0, "replies": [], "n": 0, "part": 0}
 FAILS = []
 def check(name, ok, detail=""):
@@ -35,7 +35,7 @@ STREAM = r"""async(sc)=>{const H=window.__h;H.run(true);H.DG.ws={__sn:true};H.DG
   else if(w.startsWith('<gap')){await sleep(parseInt(w.slice(4))*1000)}
   else{H.sxMessage({tokens:[{text:' '+w,is_final:false}]});await sleep(sc.gap||200);H.sxMessage({tokens:[{text:(done?' ':'')+w,is_final:true,confidence:0.9}]});done++;pushEn(Math.floor(enW.length*Math.max(0,done-5)/total));await sleep(sc.gap||200)}}
  pushEn(enW.length);await sleep(sc.tail||6000);
- return {lines:H.lines().map(l=>({ar:l.ar,en:l.en||'',draft:l.en?'':(l.draft||''),fx:l.fixed?1:0,late:l.t1?(l.t1-l.t0)/1000:null})),lost:H.dbg().filter(l=>/SENTENCE (dropped|not translated)/.test(l)).length}}"""
+ return {cuts:H.dbg().filter(l=>/natural break/.test(l)).length,lines:H.lines().map(l=>({ar:l.ar,en:l.en||'',draft:l.en?'':(l.draft||''),fx:l.fixed?1:0,late:l.t1?(l.t1-l.t0)/1000:null})),lost:H.dbg().filter(l=>/SENTENCE (dropped|not translated)/.test(l)).length}}"""
 PIECES = r"""async(p)=>{const H=window.__h;H.run(true);H.setSX({ar:'',en:'',nfAr:'',nfEn:'',at:0,shown:0});for(const x of p){H.onFinal(x,[]);await new Promise(r=>setTimeout(r,1600))}
  await new Promise(r=>setTimeout(r,3500));return H.lines().map(l=>l.en||'')}"""
 SC = {
@@ -104,6 +104,10 @@ async def main():
         check("heard word repaired: the scribes and Pharisees", "الكتبة والفريسيين" in w["scr"], w["scr"]); check("heard word repaired: do not weep", "لا تبكي" in w["weep"], w["weep"])
         check("learned fix refused when the words do not sound alike", bool(w["s1"]) and bool(w["s3"]), w); check("learned fix refused when it only drops 'so' or 'and'", bool(w["s2"]), w)
         check("learned fix still allowed for a real mishearing", w["s4"] == "" and w["s5"] == "", w)
+        AP = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "approved.json"), encoding="utf-8"))["cases"]
+        pg = await page(); ap = await pg.evaluate("(c)=>c.map(x=>window.__h.fix(x.heard))", AP); await pg.close()
+        for c, out in zip(AP, ap):
+            check("approved fix kept: " + c["name"], c["must"] in out and (not c.get("never") or c["never"] not in out), out)
         HEN = "How often I would have gathered your children together, even as a hen gathers her chicks under her wings, and you would not!"
         M["part"] = 0; e = await pieces(["كم مرة أردت أن أجمع بنيك؟ كما تجمع الدجاجة تحت جناحيها فلم تريده."], [HEN])
         check("later part of a verse: only what he said is shown", len(e) == 1 and e[0] == HEN and "prophets" not in e[0], e); check("later part of a verse: the verse goes to the translator as a guide", M["part"] >= 1, M["part"])
@@ -211,6 +215,26 @@ async def main():
         M.update(delay=1.0, fail_until=0, replies=["بسم الآب والابن والروح القدس الإله الواحد، آمين.", "اليوم نتكلم عن المحبة التي علمنا إياها الرب."], n=0); pg = await page(); await pg.evaluate("()=>window.__h.dir('ea')")
         r = await pg.evaluate(STREAM, {"ar": "In the name of the Father, the Son and the Holy Spirit, one God, Amen. <end> <gap2> Today we will talk about the love that the Lord taught us. <end>", "en": ""}); await pg.close()
         check("EA: a heard English stream becomes Arabic lines, nothing lost", r["lost"] == 0 and len(r["lines"]) == 2 and all(re.search("[\u0600-\u06FF]", l["en"]) for l in r["lines"]), r)
+        # v168: long English sentences cut at a natural break, never inside the opening prayer, never on a joining word
+        pg = await page(); await pg.evaluate("()=>window.__h.dir('ea')")
+        k = await pg.evaluate("""()=>{const H=window.__h,t=s=>{const tk=s.split(/(?= )/);const i=H.brk(s);return i<0?'':tk.slice(0,i+1).join('').trim()};return {
+          moses:t('Saint Moses the Strong is a very prominent figure in the Coptic Church, and so many people know who he is'),
+          short:t('We are happy, and blessed'),
+          prayer:t('In the name of the Father, the Son and the Holy Spirit, one God'),
+          dangle:t('We need to talk today in regards to, the fast and what it means for us'),
+          fill:t('Uh, um, like, uh, we, um, and so on'),
+          arab:t('النهارده يا أحبائي عايزين نتكلم عن المحبة، والمحبة اللي ربنا علمها لنا')}}""")
+        check("EN cut: a long sentence closes at its last natural break", k["moses"] == "Saint Moses the Strong is a very prominent figure in the Coptic Church,", k)
+        check("EN cut: under 6 real words, the opening prayer, a joining word, filler words and Arabic are never cut", k["short"] == "" and k["prayer"] == "" and not k["dangle"].endswith("regards to,") and k["fill"] == "" and k["arab"] == "", k)
+        h = await pg.evaluate("()=>{const H=window.__h,w=H.hold('WEAK WI-FI \\u00b7 RECONNECTING'),n=H.hold('');H.dir('ae');const w2=H.hold('WEAK WI-FI \\u00b7 CATCHING UP'),n2=H.hold('');return {w,n,w2,n2}}")
+        check("weak Wi-Fi: notice in Arabic and English, Arabic first in English to Arabic, English first otherwise, and the normal lines come back", h["w"]["weak"] and "قد تتأخر الترجمة" in h["w"]["a"] and "may be delayed" in h["w"]["b"] and h["w"]["bshow"] == "block" and "may be delayed" in h["w2"]["a"] and "قد تتأخر" in h["w2"]["b"] and not h["n2"]["weak"] and h["n2"]["a"] == "Live Translation" and h["n"]["a"] == "ترجمة فورية", h)
+        f = await pg.evaluate("()=>{const H=window.__h;return {s:H.sysEA(),v:H.verseEA('For God so loved the world that he gave his one and only Son'),v2:H.verseEA('Today we will talk about the love of our church family')}}")
+        check("EA: fast means fasting in church unless it is plainly speed, and the two meanings are kept apart", "fasting (الصوم" in f["s"] and "never the same Arabic word for both" in f["s"], f["s"][-500:])
+        check("EA: a quoted verse is found for the Van Dyck guide, ordinary talk is not", f["v"] == "John 3:16" and f["v2"] == "", [f["v"], f["v2"]])
+        await pg.close()
+        M.update(delay=0.5, fail_until=0, replies=["القديس موسى القوي شخصية بارزة جدًا في الكنيسة القبطية الأرثوذكسية،", "وكثيرون يعرفون من هو،", "وفي الواقع يوجد دير باسمه في تكساس."], n=0); pg = await page(); await pg.evaluate("()=>window.__h.dir('ea')")
+        r = await pg.evaluate(STREAM, {"ar": "Saint Moses the Strong is a very prominent figure in the Coptic Orthodox Church, and so many people know who he is, and in fact there is a monastery in his name in Texas. <end>", "en": "", "gap": 250, "tail": 5000}); await pg.close()
+        check("EA stream: a 32-word English sentence shows in more than one piece, all translated, nothing lost", len(r["lines"]) >= 2 and r["cuts"] >= 1 and r["lost"] == 0 and all(l["en"] for l in r["lines"]), r)
         check("no page errors", not errs, errs[:3]); await b.close()
     srv.shutdown(); print("\n%d failed" % len(FAILS) if FAILS else "\nall passed"); sys.exit(1 if FAILS else 0)
 asyncio.run(main())

@@ -1,0 +1,11 @@
+{
+  "_how": "Every hearing fix Mina approves (Sermon Debug) gets one case here. tests/run.py runs each 'heard' text through the app's hearing repair and the build FAILS if 'must' is missing or 'never' is present, so an approved fix can never be lost by a later build. Dates are when he approved it.",
+  "cases": [
+    {"name": "Hatour heard as Ghafour after the word month (2026-11-22)", "heard": "شهر غفور بيتكلم عن كلمة ربنا.", "must": "شهر هاتور", "never": "غفور"},
+    {"name": "Psalm 119:105 a lamp to my feet (2026-11-22)", "heard": "بيقول: سراب لرجل كلامك.", "must": "سراج لرجلي كلامك"},
+    {"name": "St. Athanasius heard as Synaxarium (2026-11-20)", "heard": "إلى أهل القديس سينكسار.", "must": "أثناسيوس"},
+    {"name": "inherit eternal life (2026-11-20)", "heard": "اللي قال له: ماذا أفعل؟ هارس الحياة الأبدية.", "must": "لأرث الحياة"},
+    {"name": "the scribes and Pharisees (2026-11-20)", "heard": "اتكتبوا الفريسيين خانوهم.", "must": "الكتبة والفريسيين"},
+    {"name": "do not weep (2026-11-20)", "heard": "المرأة دي قال لها أول حاجة: لا تركي.", "must": "لا تبكي"}
+  ]
+}
