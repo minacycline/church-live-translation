@@ -25,7 +25,7 @@
   }
   try{$('dirAE').onclick=function(){applyDir('ae')};$('dirEA').onclick=function(){applyDir('ea')}}catch(e){}
   var EA_ON=/\/test\//.test(location.pathname)||[].some.call(document.querySelectorAll('body>div'),function(d){return d.textContent==='TEST VERSION'}); // v163: Mina 2026-11-30: English to Arabic and the choice screen stay on the TEST pages only (for weeks) until he says otherwise; the church link stays Arabic to English even if a later build is published
-  setTimeout(function(){if(!EA_ON){applyDir('ae',true);try{$('dirPick').hidden=true}catch(e){}return}document.body.classList.add('tst');if(!DIRSET)showDirPick()},0); // v165: body.tst marks the test pages for test-only looks
+  setTimeout(function(){if(!EA_ON){applyDir('ae',true);try{$('dirPick').hidden=true}catch(e){}return}document.body.classList.add('tst');try{render()}catch(e){}if(!DIRSET)showDirPick()},0); // v165: body.tst marks the test pages for test-only looks
 
   // what Soniox is told before the sound starts, in this direction: English, the church's English words, no translation
   function sxStartEA(){
