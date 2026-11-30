@@ -279,10 +279,11 @@ body.closed #en{visibility:hidden}
 #dirPick.picked .dpBtn.on{flex-grow:2.6;padding:26px 10px;font-size:clamp(19px,4.2vw,30px)}
 #dirPick.picked .dpBtn.off{background:#f3f4f6;border-color:#d1d5db;color:#9ca3af;opacity:.85;transform:scale(.92)}
 body:not(.dirset) #micBtn,body:not(.dirset) #go{display:none!important}
-/* v165 (test pages only): once the microphone is open its button turns yellow and flashes until Start */
-body.tst #micBtn.ok{background:#facc15;color:#1f2937;animation:micFlash 1s ease-in-out infinite}
+/* v166 (test pages only): the microphone button starts yellow and flashing; once the microphone is open it turns green and stays still */
+body.tst #micBtn.pulse{background:#facc15;color:#1f2937;animation:micFlash 1s ease-in-out infinite}
+body.tst #micBtn.ok{background:#16a34a;color:#fff;animation:none}
 @keyframes micFlash{0%,100%{opacity:1}50%{opacity:.45}}
-@media (prefers-reduced-motion:reduce){body.tst #micBtn.ok{animation:none}}
+@media (prefers-reduced-motion:reduce){body.tst #micBtn.pulse{animation:none}}
 body.ea #en{direction:rtl;text-align:right;font-family:"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;letter-spacing:0!important;line-height:1.35}
 body.ea #en p,body.ea #en p.cur{letter-spacing:0!important}
 body.ea #liveTag,body.ea #betaNoteB,body.ea #closingLine{font-family:"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;letter-spacing:0}
