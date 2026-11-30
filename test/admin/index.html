@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v162">
+<meta name="build" content="v163">
 <base href="../../">
 <meta name="view" content="admin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -413,6 +413,25 @@ body.fs.idle:not(.running):not(.viewing),body.fs.idle.paused{cursor:auto}
 @media (max-width:380px){body header #logo{height:30px;padding:3px 5px}body header .titlerow{gap:5px}body header .icon{min-width:34px;padding:0 5px}body footer #go:not(.stop){font-size:21px;padding:.6em .8em}body footer{gap:6px}}
 body.closed #en{visibility:hidden}
 #admTag{position:fixed;right:0;bottom:0;z-index:99;background:#16171a;color:#fff;font:700 11px system-ui,sans-serif;letter-spacing:.08em;padding:3px 9px;border-radius:8px 0 0 0;pointer-events:none}
+/* v163: choice of translation (first screen), the small change link under Start, and Arabic captions right to left */
+#dirPick{position:fixed;inset:0;z-index:110;background:#fff;color:#16171a;display:flex;align-items:center;justify-content:center;padding:24px;font-family:-apple-system,"Segoe UI",system-ui,sans-serif;overflow:auto}
+#dirPick[hidden]{display:none}
+#dirPick .dpIn{width:100%;max-width:560px;display:flex;flex-direction:column;gap:16px;text-align:center}
+#dpChurch{font-size:15px;color:#4b5563}#dpChurch:empty{display:none}
+#dirPick .dpTitle{font-size:22px;font-weight:700;margin-bottom:6px}
+#dirPick span[lang=ar]{display:block;font-family:"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;letter-spacing:0}
+#dirPick .dpTitle span{font-size:20px;margin-top:4px}
+#dirPick .dpBtn{display:block;width:100%;border-radius:16px;padding:clamp(22px,5vh,44px) 16px;font:700 clamp(22px,4vw,30px)/1.2 -apple-system,"Segoe UI",system-ui,sans-serif;cursor:pointer}
+#dirPick .dpBtn span{font-size:.85em;margin-top:8px}
+#dirAE{background:#f0fdf4;border:3px solid #16a34a;color:#14532d}
+#dirEA{background:#eff6ff;border:3px solid #1d4ed8;color:#1e3a8a}
+#dirChange{background:none;border:0;color:#1d4ed8;font:500 14px system-ui,sans-serif;text-decoration:underline;padding:6px 10px;cursor:pointer;white-space:nowrap}
+body.running #dirChange,body.viewing #dirChange,#dirChange:empty{display:none}
+body.ea #en{direction:rtl;text-align:right;font-family:"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;letter-spacing:0!important;line-height:1.35}
+body.ea #en p,body.ea #en p.cur{letter-spacing:0!important}
+body.ea #liveTag,body.ea #betaNoteB,body.ea #closingLine{font-family:"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;letter-spacing:0}
+body.ea #betaNoteB{direction:rtl}
+body.running.ea #en p.cur{color:#0b1220;background:#bae6fd} /* v163: the Arabic sentence being shown is black on a light blue box; English is unchanged */
 </style>
 </head>
 <body>
@@ -420,6 +439,7 @@ body.closed #en{visibility:hidden}
 <div style="position:fixed;left:0;bottom:0;z-index:99;background:#6d28d9;color:#fff;font:700 11px system-ui,sans-serif;letter-spacing:.08em;padding:3px 9px;border-radius:0 8px 0 0;pointer-events:none">TEST VERSION</div>
 <div id="closing" hidden><div id="closingLine">Glory be to God Forever, Amen!</div><div id="closingBtns"><button type="button" id="closeBack">Return</button><button type="button" id="closeNew">Start over</button></div></div>
 <div id="alert"></div>
+<div id="dirPick" hidden><div class="dpIn"><div id="dpChurch"></div><div class="dpTitle">Choose translation<span lang="ar" dir="rtl">اختر الترجمة</span></div><button type="button" id="dirAE" class="dpBtn">Arabic → English<span lang="ar" dir="rtl">عربي ← إنجليزي</span></button><button type="button" id="dirEA" class="dpBtn">English → Arabic<span lang="ar" dir="rtl">إنجليزي ← عربي</span></button></div></div>
 <div id="resume" hidden><button type="button" id="resumeBtn">Tap to resume translation</button><div id="resumeWhy"></div></div>
 <div id="liveTag" aria-hidden="true"><span id="liveTagA">Live Translation</span><span id="liveTagB">Translated live, so a few words may be off. Thank you for your patience.</span></div>
 <div id="betaNote" aria-hidden="true"><span id="betaNoteA"></span><span id="betaNoteB">Best accuracy when the speaker is close to the microphone.</span></div>
@@ -508,6 +528,7 @@ body.running #en p .draft{opacity:1}
   <button id="micBtn" type="button" hidden><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg><span class="micTxt"><span id="micEn"></span><span id="micAr" lang="ar" dir="rtl"></span><span id="micMsg"></span></span></button>
   <span id="readyDots" role="group" aria-label="Ready checks"></span>
   <button id="go">Start</button>
+  <button id="dirChange" type="button"></button>
   <button id="pause" type="button">Pause</button>
   <div id="sideMeter" title="Sound level: rises and turns green when it hears the speaker"><i></i></div>
   <span id="meter" title="Microphone level; green when the speaker's voice is detected"><i></i></span>
@@ -1935,6 +1956,7 @@ body.running #en p .draft{opacity:1}
   function enTidy(s){s=String(s||'').replace(/^[\s,;:.\u2014\u2013-]+/,'').trim();return s?s.charAt(0).toUpperCase()+s.slice(1):s} // v126
   function onFinal(ar,alts){
     if(!ar.trim())return;
+    if(DIR==='ea'){onFinalEA(ar);return} // v163: English to Arabic goes its own way (51b)
     var tsp=null;try{tsp=trinitySplit(ar)}catch(e){}
     if(tsp&&tsp.rest){dbg('OPENING prayer split off: '+tsp.head.slice(0,80));onFinal(tsp.head,null);onFinal(tsp.rest,null);return}
     if(!AR.test(ar)&&S.get('lang','mixed')==='mixed'){var it={ar:ar,en:ar.trim(),ai:false,t0:Date.now(),t1:Date.now(),tCut:curCut,tSpeak:curSpeechStart,tLive:liveFirstAt,pos:curPos,rep:!!replayEl};lines.push(it);arEl.textContent=cleanAr(ar);render();enCheck(it);return}
@@ -1982,6 +2004,101 @@ body.running #en p .draft{opacity:1}
       .catch(function(e){var i=lines.indexOf(item);if(i>-1)lines.splice(i,1);render();setStatus('Translation problem: '+e.message)}).then(function(){qDepth=Math.max(0,qDepth-1)});
   }
 
+  // ---- v163: English to Arabic (TEST LINK ONLY until Mina says publish) ----
+  // The first screen asks which way to translate. Arabic to English is the app as it always was, untouched.
+  // English to Arabic hears English (Soniox, English hint, no Soniox translation) and Claude writes formal Arabic (فصحى), shown right to left.
+  // Step 1 of 2: no fixed prayers or Bible verses yet in this direction (step 2).
+  var DIR='ae',DIRSET=false;
+  var EA_TXT={tagA:'ترجمة فورية',tagB:'الترجمة فورية، لذا قد لا تكون بعض الكلمات دقيقة. شكرًا لصبركم.',tip:'أفضل دقة عندما يكون المتحدث قريبًا من الميكروفون.',low:'المتحدث بعيد عن الميكروفون. قد لا تُسمع بعض الكلمات.',close:'المجد لله إلى الأبد، آمين!',change:'إنجليزي ← عربي · تغيير'};
+  var AE_TXT={tagA:'Live Translation',tagB:'Translated live, so a few words may be off. Thank you for your patience.',tip:'Best accuracy when the speaker is close to the microphone.',low:'Speaker is far from the microphone. Some words may be missed.',close:'Glory be to God Forever, Amen!',change:'Arabic → English · Change'};
+  function isEA(){return DIR==='ea'}
+  function dirText(){return DIR==='ea'?EA_TXT:AE_TXT}
+  function applyDir(d,quiet){
+    DIR=d==='ea'?'ea':'ae';DIRSET=true;var T=dirText(),ea=DIR==='ea';
+    try{document.body.classList.toggle('ea',ea)}catch(e){}
+    try{var e1=$('en');if(ea){e1.setAttribute('dir','rtl');e1.setAttribute('lang','ar')}else{e1.removeAttribute('dir');e1.removeAttribute('lang')}}catch(e){}
+    try{var g=$('liveTag');if(g&&!g.classList.contains('weak'))$('liveTagA').textContent=T.tagA;$('liveTagB').textContent=T.tagB;g.setAttribute('dir',ea?'rtl':'ltr')}catch(e){}
+    try{MIC_TIP=T.tip;MIC_LOW=T.low;var bn=$('betaNote');$('betaNoteB').textContent=bn&&bn.classList.contains('low')?T.low:T.tip}catch(e){}
+    try{$('closingLine').textContent=T.close;$('closingLine').setAttribute('dir',ea?'rtl':'ltr')}catch(e){}
+    try{$('dirChange').textContent=T.change}catch(e){}
+    try{$('dirPick').hidden=true;document.body.classList.remove('dirpick')}catch(e){}
+    if(!quiet)dbg('DIRECTION chosen: '+(ea?'English to Arabic':'Arabic to English'));
+    try{render()}catch(e){}
+  }
+  function showDirPick(){
+    if(running||!EA_ON)return;try{if(typeof isScreen==='function'&&isScreen())return}catch(e){}try{if(VIEW&&VIEW.on)return}catch(e){}
+    DIRSET=false;try{var t=String(S.get('title','')||'').trim();if(/^live translation$/i.test(t))t='';$('dpChurch').textContent=t}catch(e){}
+    try{$('dirPick').hidden=false;document.body.classList.add('dirpick')}catch(e){}
+  }
+  try{$('dirAE').onclick=function(){applyDir('ae')};$('dirEA').onclick=function(){applyDir('ea')};$('dirChange').onclick=function(){showDirPick()}}catch(e){}
+  var EA_ON=/\/test\//.test(location.pathname)||[].some.call(document.querySelectorAll('body>div'),function(d){return d.textContent==='TEST VERSION'}); // v163: Mina 2026-11-30: English to Arabic and the choice screen stay on the TEST pages only (for weeks) until he says otherwise; the church link stays Arabic to English even if a later build is published
+  setTimeout(function(){if(!EA_ON){applyDir('ae',true);try{$('dirChange').hidden=true}catch(e){}return}if(!DIRSET)showDirPick()},0);
+
+  // what Soniox is told before the sound starts, in this direction: English, the church's English words, no translation
+  function sxStartEA(){
+    var terms=[],seen={},add=function(t){t=String(t||'').replace(/^the\s+/i,'').replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim();var k=t.toLowerCase();if(t.length<3||t.length>60||!/[A-Za-z]/.test(t)||/[؀-ۿ]/.test(t)||seen[k])return;seen[k]=1;terms.push(t)};
+    add('In the name of the Father, the Son and the Holy Spirit, one God, Amen');
+    try{var c=copticDate(),k=('0'+c.m).slice(-2)+'-'+('0'+c.d).slice(-2);((window.SYNAXARIUM_EN||{})[k]||[]).forEach(function(s){(String(s).match(/\b(?:St\.?|Saint|Pope|Anba|Abba|Abba)\s*[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?/g)||[]).forEach(function(n){add(n.replace(/^St\.?\s*/,'St. '))})})}catch(e){}
+    try{COPTIC_MONTHS.forEach(add)}catch(e){}
+    ['Synaxarium','Agpeya','Psalmody','Tasbeha','Theotokos','Pascha','Pentecost','Divine Liturgy','Eucharist','Holy Communion','Abouna','Anba','Coptic Orthodox','Kyrie eleison','Alleluia','Doxology','Katameros','Pauline Epistle','Catholic Epistle','Acts of the Apostles','Gospel','Psalm','Nayrouz','Kiahk','Jonah\'s Fast','Great Lent','Apostles\' Fast','Nativity Fast'].forEach(add);
+    try{BIBLE_NAMES.forEach(function(t){add(t[1])})}catch(e){}
+    try{(window.COPTIC_TERMS||[]).forEach(function(t){if(!t[2])add(t[1])})}catch(e){}
+    var notes=S.get('notes','').trim(),ctx={general:[{key:'domain',value:'Coptic Orthodox Christian sermon and liturgy'},{key:'language',value:'English'},{key:'organization',value:String(S.get('title','')).slice(0,80)}],terms:terms,text:'The speaker usually opens with: In the name of the Father, the Son and the Holy Spirit, one God, Amen.'+(notes?' '+notes.slice(0,600):'')};
+    while(JSON.stringify(ctx).length>8000&&ctx.terms.length>40)ctx.terms.pop();
+    if(SXCUT>=1)ctx.terms=ctx.terms.slice(0,30);
+    var cfg={model:SXCUT>=4?'stt-rt-v5':'stt-rt-v6',audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:['en'],enable_endpoint_detection:true};
+    if(SXCUT<2)cfg.context=ctx;
+    return cfg;
+  }
+
+  var SYS_EA='You translate a live Coptic Orthodox church service, spoken in English, into formal Modern Standard Arabic (الفصحى) for a screen that an Arabic-speaking congregation reads. Most of it is a sermon; the speaker also makes ordinary announcements (events, money, dates, schedules): translate those plainly. Write clear, simple formal Arabic: not Egyptian dialect, and not stiff or old-fashioned. Use the Van Dyck Arabic Bible for Bible names, books and quoted verses, and the usual Coptic Orthodox Arabic church words (the Divine Liturgy = القداس الإلهي, Holy Communion = التناول, the Synaxarium = السنكسار, Pope = البابا, Bishop = الأسقف or الأنبا before a name, deacon = الشماس, a priest called Father or Fr. before his name = أبونا, my beloved = أحبائي, the Theotokos = والدة الإله). The opening prayer In the name of the Father, the Son and the Holy Spirit, one God, Amen is always: بسم الآب والابن والروح القدس الإله الواحد، آمين. Keep every negation, number, date and name exactly, and never add a word or a name the speaker did not say. Never explain or comment. The speech is cut at pauses, so a piece can start or end mid-sentence: translate exactly that piece, and never repeat what was already translated before it. If an English word was clearly misheard, use the church word that fits; if a part is garbled, leave it out rather than guess. If the piece is already Arabic, return it as said. Use Arabic punctuation (، ؟). No diacritics unless a word would be misread without them.';
+  var SAINT_EN=/\b(st\.?|saint|martyr|feast|commemorat|synaxarium|anba|abba|pope|patriarch|bishop|departure|repose)\b/i;
+  function glossEA(t){ // the church's own pairs whose English appears in the sentence, so Claude uses the same Arabic
+    var low=' '+String(t||'').toLowerCase().replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ')+' ',out=[],seen={};
+    var put=function(en,ar){var e=String(en||'').replace(/^the\s+/i,'').replace(/\s*\([^)]*\)\s*/g,' ').trim(),k=e.toLowerCase().replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();if(k.length<4||seen[k]||!/[؀-ۿ]/.test(ar||''))return;if(low.indexOf(' '+k+' ')<0)return;seen[k]=1;out.push(e+' = '+ar)};
+    try{(window.COPTIC_TERMS||[]).forEach(function(x){if(out.length<30&&!x[2])put(x[1],x[0])})}catch(e){}
+    try{var bn=window.BIBLE_NAMES||{};Object.keys(bn).forEach(function(a){if(out.length<30)put(bn[a],a)})}catch(e){}
+    return out.length?'\n\nThe church\'s own Arabic for words in this sentence (use exactly these):\n'+out.join('\n'):'';
+  }
+  async function groqEA(src,prevItem,item,deadline){
+    var ctxItems=lines.slice(-4).filter(function(l){return l!==item&&l.en&&l.dir==='ea'}).slice(-2);
+    var notes=S.get('notes','');
+    var sys=SYS_EA+(sermonMemo?'\n\nWhat the talk is about so far: '+sermonMemo:'')+dateNote()+(readingTitle()?'\n\nToday\'s readings in the Coptic lectionary: '+readingTitle():'')+(SAINT_EN.test(src)?saintsToday():'')+glossEA(src)+(notes?'\n\nNotes from the church about today:\n'+notes:'')+'\n\nReply with JSON only: {"new":"..."}. "new" is the formal Arabic of the NEW sentence only.';
+    var u=(ctxItems.length?'Earlier (context only, already on the screen):\n'+ctxItems.map(function(l){return l.ar+'\n→ '+l.en}).join('\n')+'\n\n':'')+'NEW sentence to translate:\n'+src+(item&&item.after?'\n\nRight AFTER the NEW sentence he goes on to say (context only: use it to understand the NEW sentence, and never translate it or put any of it in your answer):\n'+item.after:'');
+    var res=await chatCall([{role:'system',content:sys},{role:'user',content:u}],400,0.2,false,deadline,null);
+    var out=String(res.text||'');lastModel=res.model;
+    var m=out.match(/\{[\s\S]*\}/);if(m){try{var o=JSON.parse(m[0]);if(o&&typeof o.new==='string')return o.new.trim()}catch(e){}}
+    var m2=/"new"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(out);if(m2)return m2[1].replace(/\\"/g,'"').trim();
+    return out.replace(/^\{[\s\S]*"new"\s*:\s*"/,'').replace(/"\s*\}\s*$/,'').trim();
+  }
+  function ovlEA(a,b){ // how many words at the start of b repeat the end of a (Arabic-aware; 4 or more counts)
+    var f=function(s){return String(s||'').trim().split(/\s+/).map(function(w){return w.replace(/[ً-ْـ]/g,'').replace(/[^؀-ۿa-z0-9]+/gi,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')}).filter(Boolean)},A=f(a),B=f(b);
+    for(var k=Math.min(A.length,B.length-1,30);k>=4;k--){var ok=true;for(var i=0;i<k;i++){if(A[A.length-k+i]!==B[i]){ok=false;break}}if(ok)return k}
+    return 0;
+  }
+  function onFinalEA(src){
+    src=String(src||'').trim();if(!src)return;
+    var item={first:sessFirst&&!(sessFirst=false),rep:!!replayEl,dir:'ea',ar:src,en:'',t0:Date.now(),tCut:curCut,tSpeak:curSpeechStart,tLive:liveFirstAt,pos:curPos};
+    lines.push(item);try{arEl.textContent=src}catch(e){}render();
+    var prevItem=lines[lines.length-2];
+    qDepth++;var laneN=laneI++%LANES.length;
+    LANES[laneN]=LANES[laneN].then(function(){
+      var once=function(){if(Date.now()-item.t0>45000){var se=new Error('more than 45 s old after an outage or a slow translator');se.stale=true;return Promise.reject(se)}
+        return (S.get('think','ahead')==='ahead'&&item.after===undefined?waitAhead(item):Promise.resolve(item.after||'')).then(function(a){item.after=a||'';if(item.after)dbg('AHEAD '+item.after.slice(0,70));return groqEA(src,prevItem,item,Date.now()+15000)})};
+      var tryN=0,again=function(e){if(!running||e.stale||e.kind==='credit'||e.kind==='key'||/stopped|no translator/.test(e.message))throw e;tryN++;if(tryN>6||Date.now()-item.t0>30000)throw e;dbg('TRANSLATE hiccup ('+e.message+'), trying the same sentence again (try '+(tryN+1)+')');if(tryN===2)serviceDown('claudenet',navigator.onLine===false?'TRANSLATION PAUSED: no internet on this device.':'TRANSLATION PAUSED: Claude is not answering. Sentences are kept and shown when it returns.');return new Promise(function(x){setTimeout(x,Math.min(2500*tryN,6000))}).then(once).catch(again)};
+      return once().catch(again);
+    }).then(function(out){
+      out=String(out||'').trim();dbg('TRANSLATED '+((Date.now()-item.t0)/1000).toFixed(1)+'s ['+(lastModel||'?')+'] to Arabic: '+out.slice(0,70));
+      if(!out||!/[؀-ۿ]/.test(out)||/^\s*(""|\[.*\])\s*$/.test(out)){var i=lines.indexOf(item);if(i>-1)lines.splice(i,1);render();dbg('SENTENCE dropped: the translator returned no Arabic for it');try{MISSED.push({ar:String(src).slice(0,4000),why:'the translator returned no Arabic'})}catch(x){}return}
+      var ix=lines.indexOf(item),pv=ix>0?lines[ix-1]:null;
+      if(pv&&pv.en){var k=ovlEA(pv.en,out);if(k){out=out.split(/\s+/).slice(k).join(' ');dbg('TRANSLATED: dropped '+k+' words repeated from the line before')}}
+      item.en=out;item.ai=true;item.t1=Date.now();render();if(++memoCount%8===0)updateMemo();
+    }).catch(function(e){var i=lines.indexOf(item);if(i>-1)lines.splice(i,1);render();
+      dbg('SENTENCE not translated ('+String(e&&e.message||e).slice(0,120)+')');try{MISSED.push({ar:String(src).slice(0,4000),why:String(e&&e.message||e).slice(0,160)})}catch(x){}
+      if(e.stale||e.kind==='credit'||e.kind==='key'||/stopped/.test(e.message))return;
+      serviceDown('claudenet',/no translator/.test(e.message)?'TRANSLATION STOPPED: no translator is set up on this device.':navigator.onLine===false?'TRANSLATION PAUSED: no internet on this device.':'TRANSLATION PROBLEM: Claude did not answer ('+String(e.message||'').slice(0,80)+'). It keeps trying with the next sentence.')})
+    .then(function(){qDepth=Math.max(0,qDepth-1)});
+  }
   // ---- viewer mode: the main screen only shows captions and the text size; settings need a press-and-hold (and a PIN if one is set) ----
   var adminUntil=0,adminTimer=null;
   function setAdmin(on){
@@ -2275,7 +2392,7 @@ body.running #en p .draft{opacity:1}
   function cleanHeard(txt,clear){ // clear: this piece was plain, confident speech, so a word like "translation" in it is the speaker talking, not Whisper inventing a credit line
     txt=(txt||'').trim();if(!txt)return '';
     if((LEARN.junk||[]).indexOf(normAr(txt))>=0)return '';
-    if(S.get('lang','mixed')!=='mixed'&&!AR.test(txt))return '';
+    if(S.get('lang','mixed')!=='mixed'&&!AR.test(txt)&&DIR!=='ea')return '';
     if(!AR.test(txt)&&((!clear&&/^(thank you|thanks|bye|goodbye|you|okay|ok|merci|danke|gracias)[.! ]*$/i.test(txt))||/for watching|subscribe|subtitles|amara\.org/i.test(txt)))return '';
     if(!clear&&/^(شكرا|شكراً|شكرا لكم|شكرا جزيلا)[.!؟]*$/.test(txt))return ''; // v133: these filters were for the old hearing (Whisper); the live hearing keeps real words like these // Whisper's favourite invention on noise
     if(/اشترك[وا]* في القناة|ترجمة نانسي|شكرا للمشاهدة|شكراً للمشاهدة|subscribe|thank you for watching/i.test(txt)&&txt.length<45)return '';
@@ -2434,6 +2551,7 @@ body.running #en p .draft{opacity:1}
   try{CHURCH_WORDS.forEach(function(t){(window.COPTIC_TERMS=window.COPTIC_TERMS||[]).push(t)})}catch(e){}
   var LITURGY_TERMS=['أيها السيد الرب الإله ضابط الكل','ضابط الكل','ابنك الوحيد','ابنك الوحيد الجنس','أبو ربنا وإلهنا ومخلصنا يسوع المسيح','المجد للآب والابن والروح القدس','الآن وكل أوان وإلى دهر الدهور آمين','كيرياليصون','السلام لجميعكم','ومع روحك أيضا','قدوس قدوس قدوس','الإنجيل المقدس','الناموس والوصايا'];
   function sxStart(){ // what Soniox is told before the sound starts: the language, the kind of talk, the church words, and how certain terms must be translated
+    if(DIR==='ea')return sxStartEA(); // v163: English to Arabic has its own opening message
     var mixed=S.get('lang','mixed')==='mixed',terms=[],tt=[],seen={};
     try{nameTerms().slice(0,80).forEach(function(t){terms.push(t)})}catch(e){}
     BIBLE_NAMES.forEach(function(t){if(terms.indexOf(t[0])<0)terms.push(t[0])});
@@ -2537,7 +2655,7 @@ body.running #en p .draft{opacity:1}
     if(fa&&!end&&SX.tk&&SX.tk.length>3&&(nw>=10||(SX.t0&&Date.now()-SX.t0>6000))){var cc=sxCommaAt(SX.tk);if(cc!==-1){var hd=cc===-2?fa:SX.tk.slice(0,cc+1).map(function(x){return x[0]}).join('').replace(/\s+/g,' ').trim();if(sxLibMid(hd))cc=-1} /* v137: a Bible verse or a fixed prayer is never cut in the middle, or its English would be shown twice */if(cc===-2){SX.noEn=true;dbg('STREAM long sentence closed at a comma ('+nw+' words)');sxClose(fa);if(tailR)render();return}if(cc>=0){var ne0=SX.noEn;SX.noEn=true;if(sxSplit(cc)){dbg('STREAM long sentence cut at a comma');if(tailR)render();return}SX.noEn=ne0}}
     if(fa&&(end||(nw>=7&&/[.!?؟]\s*$/.test(fa)&&!SX.nfAr.trim())||nw>=26)){ // a finished thought: at his pause, at the end of a sentence, or when it is getting long
       // v88: a pause in the middle of a thought must not put a stray piece on the screen ("From."): a piece of one or two words, or one that ends on a joining word, waits up to 3.5 s for the rest
-      var dangling=nw<=2||/(^|\s)(من|في|على|إلى|الى|عن|مع|و|أو|ان|أن|إن|اللي|الذي|التي|لكن|بس|يعني|زي|كان|ده|دي|لما|عشان|علشان|حتى|ثم|بعد|قبل)[.،,؟!]*\s*$/.test(fa);
+      var dangling=nw<=2||/(^|\s)(من|في|على|إلى|الى|عن|مع|و|أو|ان|أن|إن|اللي|الذي|التي|لكن|بس|يعني|زي|كان|ده|دي|لما|عشان|علشان|حتى|ثم|بعد|قبل)[.،,؟!]*\s*$/.test(fa)||(DIR==='ea'&&/(^|\s)(the|a|an|of|to|in|on|and|or|but|that|which|who|with|for|from|is|are|was|were|be|by|as|at|his|her|our|their|my|your|this|these|because|so|if|when)[.,!?]*\s*$/i.test(fa)); // v163: English joining words too
       clearTimeout(SX.holdT);
       if(end&&dangling&&nw<26&&!(SX.heldAt&&Date.now()-SX.heldAt>3400)){
         if(!SX.heldAt)SX.heldAt=Date.now();SX.ar=SX.ar.replace(/[.؟!]\s*$/,' ');dbg('STREAM piece held for the rest: '+fa.slice(-30));
@@ -2558,7 +2676,7 @@ body.running #en p .draft{opacity:1}
   var HOLD_SEC=120,HOLD_MAX=20000,HOLD={on:false,since:0,q:[],n:0,ring:[],sentN:0,finN:0,msgAt:0,jam:0,drain:[],dn:0,told:false,boot:false};
   // v96 weak Wi-Fi: up to 2 minutes of speech is kept during a drop (it was 25 s), it is never thrown away while the line is being retried,
   // and when the line returns the kept sound goes up at a steady pace (about 5 times normal speed) so a weak line is not flooded and dropped again.
-  function holdNote(t){try{var g=$('liveTag'),a=$('liveTagA');if(!g||!a)return;a.textContent=t||'Live Translation';g.classList.toggle('weak',!!t)}catch(e){}}
+  function holdNote(t){try{var g=$('liveTag'),a=$('liveTagA');if(!g||!a)return;a.textContent=t||(DIR==='ea'?EA_TXT.tagA:'Live Translation');g.classList.toggle('weak',!!t)}catch(e){}}
   setInterval(function(){
     if(!HOLD.drain.length)return;var ws=DG.ws;if(!ws||ws.readyState!==1||!DG.live)return;
     var sent=0;while(HOLD.drain.length&&sent<SR16*0.5&&ws.bufferedAmount<48000){var f=HOLD.drain.shift();HOLD.dn-=f.length;sent+=f.length;dgSend(ws,f)}
@@ -2672,6 +2790,7 @@ body.running #en p .draft{opacity:1}
     if(running)setStatus('Listening (live stream). Heard '+heardCount+' sentences');
   }
   function dgPreview(ar){ // a rough running English line while he is still mid-sentence, paced so it does not eat the translator's allowance
+    if(DIR==='ea')return; // v163: no rough English preview in English to Arabic
     var now=Date.now();if(DG.trBusy||now-DG.lastTr<(LEARN.gap||2500)||now<groqBlockedUntil||ar.split(/\s+/).length<3)return;
     var fixed=fixNames(ar),p=null;try{p=matchPrayer(fixed)}catch(e){}
     var gen=DG.gen,show=function(d){if(gen!==DG.gen||!running||!d||/^\s*(""|\[.*\])\s*$/.test(d))return;if(!liveFirstAt)liveFirstAt=Date.now();liveEn=d;render()};
@@ -3160,6 +3279,8 @@ body.running #en p .draft{opacity:1}
   }
   async function start(){
     try{closingHide();document.body.classList.remove('closed')}catch(e){}
+    if(!DIRSET&&!running&&!(typeof isScreen==='function'&&isScreen())){showDirPick();return} // v163: the translation direction is chosen first
+    try{if(!running)dbg('DIRECTION '+(DIR==='ea'?'English to Arabic':'Arabic to English'))}catch(e){}
     if(!roleChosen()){readyRefresh();return} // pick Main or Screen first
     if(isScreen()){viewStart(S.get('watchCode',''));return} // a screen never listens
     if(NO_BACKUP){
@@ -3227,7 +3348,7 @@ body.running #en p .draft{opacity:1}
       sessionBegan=0;try{localStorage.removeItem('pendingReport')}catch(e){}reportSend(rb,false,snap)}catch(e){}}
   function softStop(){softWasPaused=!!paused;softOn=true;dbg('STOP pressed: paused, the closing screen offers Return for '+Math.round(SOFT_MS/1000)+' s');try{pauseListening()}catch(e){}closingShow();try{repSafeNow()}catch(e){}clearTimeout(softRepT);softRepT=setTimeout(softReport,SOFT_REP_MS);clearTimeout(softT);softT=setTimeout(function(){if(softOn&&running){softOn=false;dbg('STOP final: Return was not pressed');stop()}},SOFT_MS)}
   function closeBack(){clearTimeout(softT);clearTimeout(softRepT);closingHide();document.body.classList.remove('closed');if(softOn&&running){softOn=false;if(!sessionBegan){sessionBegan=Date.now();DBG=[];MISSED=[];dbg('SECOND PART: the first part of this service was already reported at Stop; this report holds what came after Return')}dbg('RETURN pressed: carrying on');if(!softWasPaused)resumeListening();else ui()}else{softOn=false;dbg('RETURN pressed: the service had ended, last captions shown');try{ui();render()}catch(e){}}}
-  function closeNew(){clearTimeout(softT);clearTimeout(softRepT);if(softOn&&running){softOn=false;stop()}softOn=false;dbg('START OVER pressed');closingHide()}
+  function closeNew(){clearTimeout(softT);clearTimeout(softRepT);if(softOn&&running){softOn=false;stop()}softOn=false;dbg('START OVER pressed');closingHide();try{showDirPick()}catch(e){}} // v163: Start over goes back to the choice of translation
   function closeWakeUp(){try{var b=$('closingBtns');b.classList.remove('dim');clearTimeout(closeDimT);closeDimT=setTimeout(function(){b.classList.add('dim')},6000)}catch(e){}}
   var closeWake=null,closeWakeT=0;
   function closeWakeOff(){clearTimeout(closeWakeT);try{closeWake&&closeWake.release()}catch(e){}closeWake=null}
@@ -3264,7 +3385,7 @@ body.running #en p .draft{opacity:1}
     snap=snap||{log:DBG,lines:lines,missed:MISSED,drop:DBGDROP,use:claudeUse};
     var log=snap.log.slice(),cnt=function(re){return log.filter(function(x){return re.test(x)}).length};
     var ls=snap.lines.filter(function(l){return l.en&&!l.rp&&(!l.t0||l.t0>=began-2000)}), /* v118: earlier sessions' captions brought back on screen are not this session */lat=ls.filter(function(l){return l.t0&&l.t1}).map(function(l){return (l.t1-l.t0)/1000}).sort(function(a,b){return a-b});
-    return {app:(document.querySelector('meta[name=build]')||{}).content,page:location.pathname,test:!!test,began:new Date(began).toISOString(),ended:new Date().toISOString(),minutes:Math.round((Date.now()-began)/6000)/10,
+    return {app:(document.querySelector('meta[name=build]')||{}).content,dir:DIR, /* v163: ae Arabic to English, ea English to Arabic (then ar holds the English heard and en the Arabic shown) */page:location.pathname,test:!!test,began:new Date(began).toISOString(),ended:new Date().toISOString(),minutes:Math.round((Date.now()-began)/6000)/10,
       device:navigator.userAgent,devCode:devCode(),sentences:ls.length, /* v129 */
       delay:{median:lat.length?lat[Math.floor(lat.length/2)]:null,slowest:lat.length?lat[lat.length-1]:null},
       drops:cnt(/HOLD line lost/),longDrops:cnt(/HOLD no line for/),stalls:cnt(/STREAM line stalled/),down:log.filter(function(x){return /\sDOWN /.test(x)}).map(function(x){return x.slice(0,300)}),
