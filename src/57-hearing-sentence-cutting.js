@@ -30,6 +30,27 @@
     if(best>=0&&!acc.slice(tk.slice(0,best+1).map(function(y){return y[0]}).join('').length).trim())return -2;
     return best;
   }
+  // v168: Mina 2026-11-30: long English sentences waited 17 to 18 s for their very end. Once a run has 8+ words and 4 s (or 12+ words), it closes at the last natural break:
+  // a comma, or just before and / so / but / because / then / which / when, with at least 6 real words before it (uh and um do not count) and not on a joining word, and never inside the opening prayer
+  var EN_JOIN=/^(and|so|but|because|then|which|when|where|while|although|though|or)$/i,EN_FILL=/^(uh|um|uhm|erm|er|ah|like|you know)$/i,EN_DANGLE=/(^|\s)(and|so|but|because|then|which|when|like|uh|um|the|a|an|of|to|in|on|or|that|with|for|from|is|are|was|were|be|by|as|at|his|her|our|their|my|your|this|these|regards|about)[.,!?]*\s*$/i;
+  function sxBreakEn(tk){
+    var acc='',best=-1,lat=0,let_=0,i,x;
+    for(i=0;i<tk.length;i++){x=String(tk[i][0]);lat+=(x.match(/[A-Za-z]/g)||[]).length;let_+=(x.match(/[A-Za-z؀-ۿ]/g)||[]).length}
+    if(!let_||lat/let_<0.7)return -1; // English only: Arabic keeps its own comma rule (sxCommaAt)
+    for(i=0;i<tk.length-1;i++){x=String(tk[i][0]);acc+=x;var nx=String(tk[i+1][0]);
+      if(!/^\s/.test(nx)&&!/\s$/.test(x))continue; // inside a word
+      var head=acc.replace(/\s+/g,' ').trim();if(!head)continue;
+      var real=head.split(' ').filter(function(w){return !EN_FILL.test(w.replace(/[^A-Za-z']/g,''))}).length;
+      if(real<6)continue;
+      if(/^in the name of the father/i.test(head)&&!/amen/i.test(head))continue;
+      var nxw=nx.trim().replace(/[^A-Za-z']/g,'');
+      var atComma=/,$/.test(head),beforeJoin=EN_JOIN.test(nxw);
+      if(!atComma&&!beforeJoin)continue;
+      if(EN_DANGLE.test(head.replace(/,$/,'')))continue;
+      best=i;
+    }
+    return best;
+  }
   function sxLibMid(hd){ // v137: true while what he has said so far is the first part of a Bible verse, a reading or a fixed prayer (the opening prayer included)
     if(SX.lmK===hd)return SX.lmV;var v=false;
     try{var A=words(hd);
@@ -70,6 +91,7 @@
     if(ar){lastSpeechAt=Date.now();arEl.textContent=cleanAr(ar)}
     var nw=fa?fa.split(' ').length:0;
     if(fa&&!end&&SX.tk&&SX.tk.length>3){var ci=sxCutAt(SX.tk,nw>=26,SX.nfAr);if(ci>=0&&sxSplit(ci)){if(tailR)render();return}}
+    if(fa&&!end&&SX.tk&&SX.tk.length>3&&(nw>=12||(nw>=8&&SX.t0&&Date.now()-SX.t0>4000))){var be=sxBreakEn(SX.tk);if(be>=0){var ne1=SX.noEn;SX.noEn=true;if(sxSplit(be)){dbg('STREAM long English sentence cut at a natural break ('+nw+' words)');if(tailR)render();return}SX.noEn=ne1}}
     // v136: a long Arabic sentence (a prayer joined by commas) no longer waits for its very end: once it has 10 words or has run 6 s, it closes at a comma, so each clause shows in a few seconds
     if(fa&&!end&&SX.tk&&SX.tk.length>3&&(nw>=10||(SX.t0&&Date.now()-SX.t0>6000))){var cc=sxCommaAt(SX.tk);if(cc!==-1){var hd=cc===-2?fa:SX.tk.slice(0,cc+1).map(function(x){return x[0]}).join('').replace(/\s+/g,' ').trim();if(sxLibMid(hd))cc=-1} /* v137: a Bible verse or a fixed prayer is never cut in the middle, or its English would be shown twice */if(cc===-2){SX.noEn=true;dbg('STREAM long sentence closed at a comma ('+nw+' words)');sxClose(fa);if(tailR)render();return}if(cc>=0){var ne0=SX.noEn;SX.noEn=true;if(sxSplit(cc)){dbg('STREAM long sentence cut at a comma');if(tailR)render();return}SX.noEn=ne0}}
     if(fa&&(end||(nw>=7&&/[.!?؟]\s*$/.test(fa)&&!SX.nfAr.trim())||nw>=26)){ // a finished thought: at his pause, at the end of a sentence, or when it is getting long
