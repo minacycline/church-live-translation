@@ -1,5 +1,7 @@
   async function start(){
     try{closingHide();document.body.classList.remove('closed')}catch(e){}
+    if(!DIRSET&&!running&&!(typeof isScreen==='function'&&isScreen())){showDirPick();return} // v163: the translation direction is chosen first
+    try{if(!running)dbg('DIRECTION '+(DIR==='ea'?'English to Arabic':'Arabic to English'))}catch(e){}
     if(!roleChosen()){readyRefresh();return} // pick Main or Screen first
     if(isScreen()){viewStart(S.get('watchCode',''));return} // a screen never listens
     if(NO_BACKUP){
@@ -67,7 +69,7 @@
       sessionBegan=0;try{localStorage.removeItem('pendingReport')}catch(e){}reportSend(rb,false,snap)}catch(e){}}
   function softStop(){softWasPaused=!!paused;softOn=true;dbg('STOP pressed: paused, the closing screen offers Return for '+Math.round(SOFT_MS/1000)+' s');try{pauseListening()}catch(e){}closingShow();try{repSafeNow()}catch(e){}clearTimeout(softRepT);softRepT=setTimeout(softReport,SOFT_REP_MS);clearTimeout(softT);softT=setTimeout(function(){if(softOn&&running){softOn=false;dbg('STOP final: Return was not pressed');stop()}},SOFT_MS)}
   function closeBack(){clearTimeout(softT);clearTimeout(softRepT);closingHide();document.body.classList.remove('closed');if(softOn&&running){softOn=false;if(!sessionBegan){sessionBegan=Date.now();DBG=[];MISSED=[];dbg('SECOND PART: the first part of this service was already reported at Stop; this report holds what came after Return')}dbg('RETURN pressed: carrying on');if(!softWasPaused)resumeListening();else ui()}else{softOn=false;dbg('RETURN pressed: the service had ended, last captions shown');try{ui();render()}catch(e){}}}
-  function closeNew(){clearTimeout(softT);clearTimeout(softRepT);if(softOn&&running){softOn=false;stop()}softOn=false;dbg('START OVER pressed');closingHide()}
+  function closeNew(){clearTimeout(softT);clearTimeout(softRepT);if(softOn&&running){softOn=false;stop()}softOn=false;dbg('START OVER pressed');closingHide();try{showDirPick()}catch(e){}} // v163: Start over goes back to the choice of translation
   function closeWakeUp(){try{var b=$('closingBtns');b.classList.remove('dim');clearTimeout(closeDimT);closeDimT=setTimeout(function(){b.classList.add('dim')},6000)}catch(e){}}
   var closeWake=null,closeWakeT=0;
   function closeWakeOff(){clearTimeout(closeWakeT);try{closeWake&&closeWake.release()}catch(e){}closeWake=null}

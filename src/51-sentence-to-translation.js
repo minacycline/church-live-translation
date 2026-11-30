@@ -9,6 +9,7 @@
   function enTidy(s){s=String(s||'').replace(/^[\s,;:.\u2014\u2013-]+/,'').trim();return s?s.charAt(0).toUpperCase()+s.slice(1):s} // v126
   function onFinal(ar,alts){
     if(!ar.trim())return;
+    if(DIR==='ea'){onFinalEA(ar);return} // v163: English to Arabic goes its own way (51b)
     var tsp=null;try{tsp=trinitySplit(ar)}catch(e){}
     if(tsp&&tsp.rest){dbg('OPENING prayer split off: '+tsp.head.slice(0,80));onFinal(tsp.head,null);onFinal(tsp.rest,null);return}
     if(!AR.test(ar)&&S.get('lang','mixed')==='mixed'){var it={ar:ar,en:ar.trim(),ai:false,t0:Date.now(),t1:Date.now(),tCut:curCut,tSpeak:curSpeechStart,tLive:liveFirstAt,pos:curPos,rep:!!replayEl};lines.push(it);arEl.textContent=cleanAr(ar);render();enCheck(it);return}

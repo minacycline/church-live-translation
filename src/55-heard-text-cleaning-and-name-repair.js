@@ -62,7 +62,7 @@
   function cleanHeard(txt,clear){ // clear: this piece was plain, confident speech, so a word like "translation" in it is the speaker talking, not Whisper inventing a credit line
     txt=(txt||'').trim();if(!txt)return '';
     if((LEARN.junk||[]).indexOf(normAr(txt))>=0)return '';
-    if(S.get('lang','mixed')!=='mixed'&&!AR.test(txt))return '';
+    if(S.get('lang','mixed')!=='mixed'&&!AR.test(txt)&&DIR!=='ea')return '';
     if(!AR.test(txt)&&((!clear&&/^(thank you|thanks|bye|goodbye|you|okay|ok|merci|danke|gracias)[.! ]*$/i.test(txt))||/for watching|subscribe|subtitles|amara\.org/i.test(txt)))return '';
     if(!clear&&/^(شكرا|شكراً|شكرا لكم|شكرا جزيلا)[.!؟]*$/.test(txt))return ''; // v133: these filters were for the old hearing (Whisper); the live hearing keeps real words like these // Whisper's favourite invention on noise
     if(/اشترك[وا]* في القناة|ترجمة نانسي|شكرا للمشاهدة|شكراً للمشاهدة|subscribe|thank you for watching/i.test(txt)&&txt.length<45)return '';

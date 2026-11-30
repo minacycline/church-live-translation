@@ -1,0 +1,95 @@
+  // ---- v163: English to Arabic (TEST LINK ONLY until Mina says publish) ----
+  // The first screen asks which way to translate. Arabic to English is the app as it always was, untouched.
+  // English to Arabic hears English (Soniox, English hint, no Soniox translation) and Claude writes formal Arabic (فصحى), shown right to left.
+  // Step 1 of 2: no fixed prayers or Bible verses yet in this direction (step 2).
+  var DIR='ae',DIRSET=false;
+  var EA_TXT={tagA:'ترجمة فورية',tagB:'الترجمة فورية، لذا قد لا تكون بعض الكلمات دقيقة. شكرًا لصبركم.',tip:'أفضل دقة عندما يكون المتحدث قريبًا من الميكروفون.',low:'المتحدث بعيد عن الميكروفون. قد لا تُسمع بعض الكلمات.',close:'المجد لله إلى الأبد، آمين!',change:'إنجليزي ← عربي · تغيير'};
+  var AE_TXT={tagA:'Live Translation',tagB:'Translated live, so a few words may be off. Thank you for your patience.',tip:'Best accuracy when the speaker is close to the microphone.',low:'Speaker is far from the microphone. Some words may be missed.',close:'Glory be to God Forever, Amen!',change:'Arabic → English · Change'};
+  function isEA(){return DIR==='ea'}
+  function dirText(){return DIR==='ea'?EA_TXT:AE_TXT}
+  function applyDir(d,quiet){
+    DIR=d==='ea'?'ea':'ae';DIRSET=true;var T=dirText(),ea=DIR==='ea';
+    try{document.body.classList.toggle('ea',ea)}catch(e){}
+    try{var e1=$('en');if(ea){e1.setAttribute('dir','rtl');e1.setAttribute('lang','ar')}else{e1.removeAttribute('dir');e1.removeAttribute('lang')}}catch(e){}
+    try{var g=$('liveTag');if(g&&!g.classList.contains('weak'))$('liveTagA').textContent=T.tagA;$('liveTagB').textContent=T.tagB;g.setAttribute('dir',ea?'rtl':'ltr')}catch(e){}
+    try{MIC_TIP=T.tip;MIC_LOW=T.low;var bn=$('betaNote');$('betaNoteB').textContent=bn&&bn.classList.contains('low')?T.low:T.tip}catch(e){}
+    try{$('closingLine').textContent=T.close;$('closingLine').setAttribute('dir',ea?'rtl':'ltr')}catch(e){}
+    try{$('dirChange').textContent=T.change}catch(e){}
+    try{$('dirPick').hidden=true;document.body.classList.remove('dirpick')}catch(e){}
+    if(!quiet)dbg('DIRECTION chosen: '+(ea?'English to Arabic':'Arabic to English'));
+    try{render()}catch(e){}
+  }
+  function showDirPick(){
+    if(running||!EA_ON)return;try{if(typeof isScreen==='function'&&isScreen())return}catch(e){}try{if(VIEW&&VIEW.on)return}catch(e){}
+    DIRSET=false;try{var t=String(S.get('title','')||'').trim();if(/^live translation$/i.test(t))t='';$('dpChurch').textContent=t}catch(e){}
+    try{$('dirPick').hidden=false;document.body.classList.add('dirpick')}catch(e){}
+  }
+  try{$('dirAE').onclick=function(){applyDir('ae')};$('dirEA').onclick=function(){applyDir('ea')};$('dirChange').onclick=function(){showDirPick()}}catch(e){}
+  var EA_ON=/\/test\//.test(location.pathname)||[].some.call(document.querySelectorAll('body>div'),function(d){return d.textContent==='TEST VERSION'}); // v163: Mina 2026-11-30: English to Arabic and the choice screen stay on the TEST pages only (for weeks) until he says otherwise; the church link stays Arabic to English even if a later build is published
+  setTimeout(function(){if(!EA_ON){applyDir('ae',true);try{$('dirChange').hidden=true}catch(e){}return}if(!DIRSET)showDirPick()},0);
+
+  // what Soniox is told before the sound starts, in this direction: English, the church's English words, no translation
+  function sxStartEA(){
+    var terms=[],seen={},add=function(t){t=String(t||'').replace(/^the\s+/i,'').replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim();var k=t.toLowerCase();if(t.length<3||t.length>60||!/[A-Za-z]/.test(t)||/[؀-ۿ]/.test(t)||seen[k])return;seen[k]=1;terms.push(t)};
+    add('In the name of the Father, the Son and the Holy Spirit, one God, Amen');
+    try{var c=copticDate(),k=('0'+c.m).slice(-2)+'-'+('0'+c.d).slice(-2);((window.SYNAXARIUM_EN||{})[k]||[]).forEach(function(s){(String(s).match(/\b(?:St\.?|Saint|Pope|Anba|Abba|Abba)\s*[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?/g)||[]).forEach(function(n){add(n.replace(/^St\.?\s*/,'St. '))})})}catch(e){}
+    try{COPTIC_MONTHS.forEach(add)}catch(e){}
+    ['Synaxarium','Agpeya','Psalmody','Tasbeha','Theotokos','Pascha','Pentecost','Divine Liturgy','Eucharist','Holy Communion','Abouna','Anba','Coptic Orthodox','Kyrie eleison','Alleluia','Doxology','Katameros','Pauline Epistle','Catholic Epistle','Acts of the Apostles','Gospel','Psalm','Nayrouz','Kiahk','Jonah\'s Fast','Great Lent','Apostles\' Fast','Nativity Fast'].forEach(add);
+    try{BIBLE_NAMES.forEach(function(t){add(t[1])})}catch(e){}
+    try{(window.COPTIC_TERMS||[]).forEach(function(t){if(!t[2])add(t[1])})}catch(e){}
+    var notes=S.get('notes','').trim(),ctx={general:[{key:'domain',value:'Coptic Orthodox Christian sermon and liturgy'},{key:'language',value:'English'},{key:'organization',value:String(S.get('title','')).slice(0,80)}],terms:terms,text:'The speaker usually opens with: In the name of the Father, the Son and the Holy Spirit, one God, Amen.'+(notes?' '+notes.slice(0,600):'')};
+    while(JSON.stringify(ctx).length>8000&&ctx.terms.length>40)ctx.terms.pop();
+    if(SXCUT>=1)ctx.terms=ctx.terms.slice(0,30);
+    var cfg={model:SXCUT>=4?'stt-rt-v5':'stt-rt-v6',audio_format:'pcm_s16le',sample_rate:16000,num_channels:1,language_hints:['en'],enable_endpoint_detection:true};
+    if(SXCUT<2)cfg.context=ctx;
+    return cfg;
+  }
+
+  var SYS_EA='You translate a live Coptic Orthodox church service, spoken in English, into formal Modern Standard Arabic (الفصحى) for a screen that an Arabic-speaking congregation reads. Most of it is a sermon; the speaker also makes ordinary announcements (events, money, dates, schedules): translate those plainly. Write clear, simple formal Arabic: not Egyptian dialect, and not stiff or old-fashioned. Use the Van Dyck Arabic Bible for Bible names, books and quoted verses, and the usual Coptic Orthodox Arabic church words (the Divine Liturgy = القداس الإلهي, Holy Communion = التناول, the Synaxarium = السنكسار, Pope = البابا, Bishop = الأسقف or الأنبا before a name, deacon = الشماس, a priest called Father or Fr. before his name = أبونا, my beloved = أحبائي, the Theotokos = والدة الإله). The opening prayer In the name of the Father, the Son and the Holy Spirit, one God, Amen is always: بسم الآب والابن والروح القدس الإله الواحد، آمين. Keep every negation, number, date and name exactly, and never add a word or a name the speaker did not say. Never explain or comment. The speech is cut at pauses, so a piece can start or end mid-sentence: translate exactly that piece, and never repeat what was already translated before it. If an English word was clearly misheard, use the church word that fits; if a part is garbled, leave it out rather than guess. If the piece is already Arabic, return it as said. Use Arabic punctuation (، ؟). No diacritics unless a word would be misread without them.';
+  var SAINT_EN=/\b(st\.?|saint|martyr|feast|commemorat|synaxarium|anba|abba|pope|patriarch|bishop|departure|repose)\b/i;
+  function glossEA(t){ // the church's own pairs whose English appears in the sentence, so Claude uses the same Arabic
+    var low=' '+String(t||'').toLowerCase().replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ')+' ',out=[],seen={};
+    var put=function(en,ar){var e=String(en||'').replace(/^the\s+/i,'').replace(/\s*\([^)]*\)\s*/g,' ').trim(),k=e.toLowerCase().replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();if(k.length<4||seen[k]||!/[؀-ۿ]/.test(ar||''))return;if(low.indexOf(' '+k+' ')<0)return;seen[k]=1;out.push(e+' = '+ar)};
+    try{(window.COPTIC_TERMS||[]).forEach(function(x){if(out.length<30&&!x[2])put(x[1],x[0])})}catch(e){}
+    try{var bn=window.BIBLE_NAMES||{};Object.keys(bn).forEach(function(a){if(out.length<30)put(bn[a],a)})}catch(e){}
+    return out.length?'\n\nThe church\'s own Arabic for words in this sentence (use exactly these):\n'+out.join('\n'):'';
+  }
+  async function groqEA(src,prevItem,item,deadline){
+    var ctxItems=lines.slice(-4).filter(function(l){return l!==item&&l.en&&l.dir==='ea'}).slice(-2);
+    var notes=S.get('notes','');
+    var sys=SYS_EA+(sermonMemo?'\n\nWhat the talk is about so far: '+sermonMemo:'')+dateNote()+(readingTitle()?'\n\nToday\'s readings in the Coptic lectionary: '+readingTitle():'')+(SAINT_EN.test(src)?saintsToday():'')+glossEA(src)+(notes?'\n\nNotes from the church about today:\n'+notes:'')+'\n\nReply with JSON only: {"new":"..."}. "new" is the formal Arabic of the NEW sentence only.';
+    var u=(ctxItems.length?'Earlier (context only, already on the screen):\n'+ctxItems.map(function(l){return l.ar+'\n→ '+l.en}).join('\n')+'\n\n':'')+'NEW sentence to translate:\n'+src+(item&&item.after?'\n\nRight AFTER the NEW sentence he goes on to say (context only: use it to understand the NEW sentence, and never translate it or put any of it in your answer):\n'+item.after:'');
+    var res=await chatCall([{role:'system',content:sys},{role:'user',content:u}],400,0.2,false,deadline,null);
+    var out=String(res.text||'');lastModel=res.model;
+    var m=out.match(/\{[\s\S]*\}/);if(m){try{var o=JSON.parse(m[0]);if(o&&typeof o.new==='string')return o.new.trim()}catch(e){}}
+    var m2=/"new"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(out);if(m2)return m2[1].replace(/\\"/g,'"').trim();
+    return out.replace(/^\{[\s\S]*"new"\s*:\s*"/,'').replace(/"\s*\}\s*$/,'').trim();
+  }
+  function ovlEA(a,b){ // how many words at the start of b repeat the end of a (Arabic-aware; 4 or more counts)
+    var f=function(s){return String(s||'').trim().split(/\s+/).map(function(w){return w.replace(/[ً-ْـ]/g,'').replace(/[^؀-ۿa-z0-9]+/gi,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')}).filter(Boolean)},A=f(a),B=f(b);
+    for(var k=Math.min(A.length,B.length-1,30);k>=4;k--){var ok=true;for(var i=0;i<k;i++){if(A[A.length-k+i]!==B[i]){ok=false;break}}if(ok)return k}
+    return 0;
+  }
+  function onFinalEA(src){
+    src=String(src||'').trim();if(!src)return;
+    var item={first:sessFirst&&!(sessFirst=false),rep:!!replayEl,dir:'ea',ar:src,en:'',t0:Date.now(),tCut:curCut,tSpeak:curSpeechStart,tLive:liveFirstAt,pos:curPos};
+    lines.push(item);try{arEl.textContent=src}catch(e){}render();
+    var prevItem=lines[lines.length-2];
+    qDepth++;var laneN=laneI++%LANES.length;
+    LANES[laneN]=LANES[laneN].then(function(){
+      var once=function(){if(Date.now()-item.t0>45000){var se=new Error('more than 45 s old after an outage or a slow translator');se.stale=true;return Promise.reject(se)}
+        return (S.get('think','ahead')==='ahead'&&item.after===undefined?waitAhead(item):Promise.resolve(item.after||'')).then(function(a){item.after=a||'';if(item.after)dbg('AHEAD '+item.after.slice(0,70));return groqEA(src,prevItem,item,Date.now()+15000)})};
+      var tryN=0,again=function(e){if(!running||e.stale||e.kind==='credit'||e.kind==='key'||/stopped|no translator/.test(e.message))throw e;tryN++;if(tryN>6||Date.now()-item.t0>30000)throw e;dbg('TRANSLATE hiccup ('+e.message+'), trying the same sentence again (try '+(tryN+1)+')');if(tryN===2)serviceDown('claudenet',navigator.onLine===false?'TRANSLATION PAUSED: no internet on this device.':'TRANSLATION PAUSED: Claude is not answering. Sentences are kept and shown when it returns.');return new Promise(function(x){setTimeout(x,Math.min(2500*tryN,6000))}).then(once).catch(again)};
+      return once().catch(again);
+    }).then(function(out){
+      out=String(out||'').trim();dbg('TRANSLATED '+((Date.now()-item.t0)/1000).toFixed(1)+'s ['+(lastModel||'?')+'] to Arabic: '+out.slice(0,70));
+      if(!out||!/[؀-ۿ]/.test(out)||/^\s*(""|\[.*\])\s*$/.test(out)){var i=lines.indexOf(item);if(i>-1)lines.splice(i,1);render();dbg('SENTENCE dropped: the translator returned no Arabic for it');try{MISSED.push({ar:String(src).slice(0,4000),why:'the translator returned no Arabic'})}catch(x){}return}
+      var ix=lines.indexOf(item),pv=ix>0?lines[ix-1]:null;
+      if(pv&&pv.en){var k=ovlEA(pv.en,out);if(k){out=out.split(/\s+/).slice(k).join(' ');dbg('TRANSLATED: dropped '+k+' words repeated from the line before')}}
+      item.en=out;item.ai=true;item.t1=Date.now();render();if(++memoCount%8===0)updateMemo();
+    }).catch(function(e){var i=lines.indexOf(item);if(i>-1)lines.splice(i,1);render();
+      dbg('SENTENCE not translated ('+String(e&&e.message||e).slice(0,120)+')');try{MISSED.push({ar:String(src).slice(0,4000),why:String(e&&e.message||e).slice(0,160)})}catch(x){}
+      if(e.stale||e.kind==='credit'||e.kind==='key'||/stopped/.test(e.message))return;
+      serviceDown('claudenet',/no translator/.test(e.message)?'TRANSLATION STOPPED: no translator is set up on this device.':navigator.onLine===false?'TRANSLATION PAUSED: no internet on this device.':'TRANSLATION PROBLEM: Claude did not answer ('+String(e.message||'').slice(0,80)+'). It keeps trying with the next sentence.')})
+    .then(function(){qDepth=Math.max(0,qDepth-1)});
+  }

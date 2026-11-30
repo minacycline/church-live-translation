@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 PAGE = sys.argv[1] if len(sys.argv) > 1 else "test/index.html"
 EXPORT = ("window.__h={fix:function(t){return applyFixes(fixNames(cleanHeard(t,true)))},terms:function(){return sxStart().context.terms},"
  "ctxLen:function(){return JSON.stringify(sxStart().context).length},sxMessage:function(m){return sxMessage(m,DG.ws)},onFinal:onFinal,"
- "lines:function(){return lines},DG:DG,setSX:function(x){SX=x},dbg:function(){return DBG.slice()},run:function(v){running=v;DBG0=Date.now()},state:function(){return (running?1:0)+(paused?2:0)},low:{tick:lowTick,reset:lowReset},began:function(v){if(v!==undefined)sessionBegan=v;return sessionBegan},cy:{date:copticDate,seasons:churchSeasons,terms:dateTerms,note:dateNote,saints:saintNames,month:monthRepair},safe:function(a,b){return fixSafe(a,b,'')},gloss:function(a){return groqGlossary(a,'')}};")
+ "lines:function(){return lines},DG:DG,setSX:function(x){SX=x},dbg:function(){return DBG.slice()},run:function(v){running=v;DBG0=Date.now()},state:function(){return (running?1:0)+(paused?2:0)},low:{tick:lowTick,reset:lowReset},began:function(v){if(v!==undefined)sessionBegan=v;return sessionBegan},cy:{date:copticDate,seasons:churchSeasons,terms:dateTerms,note:dateNote,saints:saintNames,month:monthRepair},safe:function(a,b){return fixSafe(a,b,'')},gloss:function(a){return groqGlossary(a,'')},dir:function(d){applyDir(d,true)},cfg:function(){return sxStart()},glossEA:function(t){return glossEA(t)},picked:function(){return {dir:DIR,set:DIRSET,shown:!document.getElementById('dirPick').hidden,ea:document.body.classList.contains('ea'),rtl:document.getElementById('en').getAttribute('dir'),tag:document.getElementById('liveTagA').textContent,close:document.getElementById('closingLine').textContent}}};")
 M = {"delay": 0.3, "fail_until": 0, "replies": [], "n": 0, "part": 0}
 FAILS = []
 def check(name, ok, detail=""):
@@ -19,6 +19,7 @@ async def route(r):
         if time.time() < M["fail_until"]:
             return await r.fulfill(status=529, content_type="application/json", headers=H, body='{"error":{"type":"overloaded_error","message":"Overloaded"}}')
         u = json.loads(q.post_data or "{}").get("messages", [{}])[-1].get("content", "")
+        M.setdefault("sys", []).append(json.loads(q.post_data or "{}").get("system", "") or json.loads(q.post_data or "{}").get("messages", [{}])[0].get("content", ""))
         if "only PART of a Bible verse" in u: M["part"] += 1
         M.setdefault("users", []).append(u)
         t = M["replies"].pop(0) if M["replies"] else "Line %d of the talk, %s." % (M["n"], "with hint" if "rough English" in u else "no hint")
@@ -186,6 +187,30 @@ async def main():
         check("normal pace: middle line under 4 s", bool(d) and d[len(d) // 2] < 4, d)
         r = await stream("x", ar=LONG, en="word " * 60, gap=200, tail=14000, m={"delay": 1.0, "fail_until": time.time() + 5 + 14}); L = r["lines"]
         check("translator down 14 s: nothing lost", r["lost"] == 0 and all(l["en"] for l in L) and len(L) >= 8, (len(L), r["lost"]))
+        # v163: English to Arabic
+        pg = await page(); v = await pg.evaluate("()=>window.__h.picked()")
+        check("EA: the choice of translation shows first", v["shown"] and not v["set"], v)
+        await pg.evaluate("()=>document.getElementById('dirEA').click()"); v = await pg.evaluate("()=>{const H=window.__h,c=H.cfg();return Object.assign(H.picked(),{hint:c.language_hints,tr:!!c.translation,lid:!!c.enable_language_identification,syn:(c.context.terms||[]).includes('Synaxarium'),len:JSON.stringify(c.context).length,g:H.glossEA('We read the Synaxarium and Paul wrote to Timothy.')})}")
+        check("EA: tapping English to Arabic sets the screen right to left in Arabic", v["dir"] == "ea" and v["ea"] and v["rtl"] == "rtl" and v["tag"] == "ترجمة فورية" and "آمين" in v["close"] and not v["shown"], v)
+        check("EA: hearing told English, no Soniox translation", v["hint"] == ["en"] and not v["tr"] and not v["lid"] and v["syn"] and v["len"] <= 8600, v)
+        check("EA: church Arabic for words in the sentence", "السنكسار" in v["g"] and "تيموثاوس" in v["g"] and "بولس" in v["g"], v["g"])
+        await pg.evaluate("()=>{document.getElementById('dirChange').click();document.getElementById('dirAE').click()}"); v = await pg.evaluate("()=>{const H=window.__h,c=H.cfg();return Object.assign(H.picked(),{hint:c.language_hints,tr:!!c.translation})}")
+        check("EA: back to Arabic to English restores everything", v["dir"] == "ae" and not v["ea"] and v["rtl"] is None and v["tag"] == "Live Translation" and "ar" in v["hint"] and v["tr"], v)
+        await pg.close()
+        PEA = r"""async(p)=>{const H=window.__h;H.dir('ea');H.run(true);H.setSX({ar:'',en:'',nfAr:'',nfEn:'',at:0,shown:0});for(const x of p){H.onFinal(x,[]);await new Promise(r=>setTimeout(r,1600))}
+ await new Promise(r=>setTimeout(r,3500));return H.lines().map(l=>l.en||'')}"""
+        async def pea(p, replies=()):
+            M.update(delay=0.3, fail_until=0, replies=list(replies), n=0, sys=[], users=[]); pg = await page(); r = await pg.evaluate(PEA, p); await pg.close(); return r
+        e = await pea(["Today, my beloved, we read the Synaxarium.", "St. Athanasius stood firm for the faith."], ["اليوم يا أحبائي نقرأ السنكسار.", "ثبت القديس أثناسيوس في الإيمان."])
+        check("EA: two English sentences become two Arabic lines", e == ["اليوم يا أحبائي نقرأ السنكسار.", "ثبت القديس أثناسيوس في الإيمان."], e)
+        check("EA: translator asked for formal Arabic with the church's words", any("formal Modern Standard Arabic" in x and "Synaxarium = السنكسار" in x for x in M["sys"]), [x[:120] for x in M["sys"]])
+        check("EA: the day's saints are sent when a saint is named", any("Synaxarium commemorates today" in x for x in M["sys"][1:2]), [x[-200:] for x in M["sys"][1:2]])
+        e = await pea(["God loves you all."], ["God loves you all."]); check("EA: an English-only reply is not shown", e == [], e)
+        e = await pea(["Let us pray for the sick and the travelers,", "and for everyone who asked us to pray for them."], ["لنصلِّ من أجل المرضى والمسافرين،", "من أجل المرضى والمسافرين، ومن أجل كل من طلب منا أن نصلي من أجلهم."])
+        check("EA: translator ran ahead, repeat removed", len(e) == 2 and e[1].startswith("ومن أجل كل"), e)
+        M.update(delay=1.0, fail_until=0, replies=["بسم الآب والابن والروح القدس الإله الواحد، آمين.", "اليوم نتكلم عن المحبة التي علمنا إياها الرب."], n=0); pg = await page(); await pg.evaluate("()=>window.__h.dir('ea')")
+        r = await pg.evaluate(STREAM, {"ar": "In the name of the Father, the Son and the Holy Spirit, one God, Amen. <end> <gap2> Today we will talk about the love that the Lord taught us. <end>", "en": ""}); await pg.close()
+        check("EA: a heard English stream becomes Arabic lines, nothing lost", r["lost"] == 0 and len(r["lines"]) == 2 and all(re.search("[\u0600-\u06FF]", l["en"]) for l in r["lines"]), r)
         check("no page errors", not errs, errs[:3]); await b.close()
     srv.shutdown(); print("\n%d failed" % len(FAILS) if FAILS else "\nall passed"); sys.exit(1 if FAILS else 0)
 asyncio.run(main())
