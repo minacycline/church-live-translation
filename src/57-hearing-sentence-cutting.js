@@ -74,7 +74,7 @@
     if(fa&&!end&&SX.tk&&SX.tk.length>3&&(nw>=10||(SX.t0&&Date.now()-SX.t0>6000))){var cc=sxCommaAt(SX.tk);if(cc!==-1){var hd=cc===-2?fa:SX.tk.slice(0,cc+1).map(function(x){return x[0]}).join('').replace(/\s+/g,' ').trim();if(sxLibMid(hd))cc=-1} /* v137: a Bible verse or a fixed prayer is never cut in the middle, or its English would be shown twice */if(cc===-2){SX.noEn=true;dbg('STREAM long sentence closed at a comma ('+nw+' words)');sxClose(fa);if(tailR)render();return}if(cc>=0){var ne0=SX.noEn;SX.noEn=true;if(sxSplit(cc)){dbg('STREAM long sentence cut at a comma');if(tailR)render();return}SX.noEn=ne0}}
     if(fa&&(end||(nw>=7&&/[.!?؟]\s*$/.test(fa)&&!SX.nfAr.trim())||nw>=26)){ // a finished thought: at his pause, at the end of a sentence, or when it is getting long
       // v88: a pause in the middle of a thought must not put a stray piece on the screen ("From."): a piece of one or two words, or one that ends on a joining word, waits up to 3.5 s for the rest
-      var dangling=nw<=2||/(^|\s)(من|في|على|إلى|الى|عن|مع|و|أو|ان|أن|إن|اللي|الذي|التي|لكن|بس|يعني|زي|كان|ده|دي|لما|عشان|علشان|حتى|ثم|بعد|قبل)[.،,؟!]*\s*$/.test(fa);
+      var dangling=nw<=2||/(^|\s)(من|في|على|إلى|الى|عن|مع|و|أو|ان|أن|إن|اللي|الذي|التي|لكن|بس|يعني|زي|كان|ده|دي|لما|عشان|علشان|حتى|ثم|بعد|قبل)[.،,؟!]*\s*$/.test(fa)||(DIR==='ea'&&/(^|\s)(the|a|an|of|to|in|on|and|or|but|that|which|who|with|for|from|is|are|was|were|be|by|as|at|his|her|our|their|my|your|this|these|because|so|if|when)[.,!?]*\s*$/i.test(fa)); // v163: English joining words too
       clearTimeout(SX.holdT);
       if(end&&dangling&&nw<26&&!(SX.heldAt&&Date.now()-SX.heldAt>3400)){
         if(!SX.heldAt)SX.heldAt=Date.now();SX.ar=SX.ar.replace(/[.؟!]\s*$/,' ');dbg('STREAM piece held for the rest: '+fa.slice(-30));

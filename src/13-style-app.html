@@ -265,4 +265,22 @@ body.fs.idle:not(.running):not(.viewing),body.fs.idle.paused{cursor:auto}
 @media (max-width:380px){body header #logo{height:30px;padding:3px 5px}body header .titlerow{gap:5px}body header .icon{min-width:34px;padding:0 5px}body footer #go:not(.stop){font-size:21px;padding:.6em .8em}body footer{gap:6px}}
 body.closed #en{visibility:hidden}
 #admTag{position:fixed;right:0;bottom:0;z-index:99;background:#16171a;color:#fff;font:700 11px system-ui,sans-serif;letter-spacing:.08em;padding:3px 9px;border-radius:8px 0 0 0;pointer-events:none}
+/* v163: choice of translation (first screen), the small change link under Start, and Arabic captions right to left */
+#dirPick{position:fixed;inset:0;z-index:110;background:#fff;color:#16171a;display:flex;align-items:center;justify-content:center;padding:24px;font-family:-apple-system,"Segoe UI",system-ui,sans-serif;overflow:auto}
+#dirPick[hidden]{display:none}
+#dirPick .dpIn{width:100%;max-width:560px;display:flex;flex-direction:column;gap:16px;text-align:center}
+#dpChurch{font-size:15px;color:#4b5563}#dpChurch:empty{display:none}
+#dirPick .dpTitle{font-size:22px;font-weight:700;margin-bottom:6px}
+#dirPick span[lang=ar]{display:block;font-family:"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;letter-spacing:0}
+#dirPick .dpTitle span{font-size:20px;margin-top:4px}
+#dirPick .dpBtn{display:block;width:100%;border-radius:16px;padding:clamp(22px,5vh,44px) 16px;font:700 clamp(22px,4vw,30px)/1.2 -apple-system,"Segoe UI",system-ui,sans-serif;cursor:pointer}
+#dirPick .dpBtn span{font-size:.85em;margin-top:8px}
+#dirAE{background:#f0fdf4;border:3px solid #16a34a;color:#14532d}
+#dirEA{background:#eff6ff;border:3px solid #1d4ed8;color:#1e3a8a}
+#dirChange{background:none;border:0;color:#1d4ed8;font:500 14px system-ui,sans-serif;text-decoration:underline;padding:6px 10px;cursor:pointer;white-space:nowrap}
+body.running #dirChange,body.viewing #dirChange,#dirChange:empty{display:none}
+body.ea #en{direction:rtl;text-align:right;font-family:"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;letter-spacing:0!important;line-height:1.35}
+body.ea #en p,body.ea #en p.cur{letter-spacing:0!important}
+body.ea #liveTag,body.ea #betaNoteB,body.ea #closingLine{font-family:"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;letter-spacing:0}
+body.ea #betaNoteB{direction:rtl}
 </style>

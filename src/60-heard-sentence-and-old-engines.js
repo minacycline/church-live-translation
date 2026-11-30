@@ -7,6 +7,7 @@
     if(running)setStatus('Listening (live stream). Heard '+heardCount+' sentences');
   }
   function dgPreview(ar){ // a rough running English line while he is still mid-sentence, paced so it does not eat the translator's allowance
+    if(DIR==='ea')return; // v163: no rough English preview in English to Arabic
     var now=Date.now();if(DG.trBusy||now-DG.lastTr<(LEARN.gap||2500)||now<groqBlockedUntil||ar.split(/\s+/).length<3)return;
     var fixed=fixNames(ar),p=null;try{p=matchPrayer(fixed)}catch(e){}
     var gen=DG.gen,show=function(d){if(gen!==DG.gen||!running||!d||/^\s*(""|\[.*\])\s*$/.test(d))return;if(!liveFirstAt)liveFirstAt=Date.now();liveEn=d;render()};
