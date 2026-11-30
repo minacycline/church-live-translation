@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v166">
+<meta name="build" content="v167">
 <base href="../">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -436,6 +436,18 @@ body.ea #en p,body.ea #en p.cur{letter-spacing:0!important}
 body.ea #liveTag,body.ea #betaNoteB,body.ea #closingLine{font-family:"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;letter-spacing:0}
 body.ea #betaNoteB{direction:rtl}
 body.running.ea #en p.cur{color:#0b1220;background:#bae6fd} /* v163: the Arabic sentence being shown is black on a light blue box; English is unchanged */
+/* v167 (test pages only): calmer start screen: church name instead of the big title, no extra icons, no heading over the two boxes, one button that opens the microphone and then becomes Start; status dots only when something is wrong; Restart only while translating */
+body.tst:not(.running) #stat,body.tst:not(.running) #fsDown,body.tst:not(.running) #fsUp,body.tst:not(.running) #fsBtn,body.tst:not(.running) #rst{display:none!important}
+body.tst:not(.running) #title{visibility:hidden}
+body.tst #dirPick .dpTitle{display:none}
+body.tst #dirPick .dpBtn.off span{display:none}
+body.tst:not(.running) #readyDots:not(:has(button.no)){display:none}
+body.tst:not(.running):not(.micok) #go{display:none!important}
+body.tst.micok:not(.running) #micBtn{display:none!important}
+body.tst:not(.running) #go{flex:1 0 100%;min-height:64px;border-radius:32px;font-size:22px}
+#en .ready h1.tstName{font-size:clamp(22px,5vw,40px)!important;line-height:1.2;margin:0 0 10px;text-align:center;letter-spacing:0}
+.tstSub{font-size:clamp(14px,2.6vw,18px);opacity:.6;text-align:center}
+.tstSub span{font-family:"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif}
 </style>
 </head>
 <body>
@@ -980,6 +992,10 @@ body.running #en p .draft{opacity:1}
     if(n==='NotReadableError'||n==='TrackStartError'||n==='AbortError')return 'The microphone is busy or unavailable. Close other apps or tabs using it, then try again.';
     return 'Microphone blocked. Click the icon at the left of the address bar and set Microphone to Allow (on iPhone: Settings > Safari > Microphone), then reload.'}
   function rolePick(){if(!MULTI)return '';var m=S.get('role','')==='main';return '<div class="rolepick" role="group" aria-label="What this device does"><button type="button" id="pickMain"'+(m?' class="on" aria-pressed="true"':' aria-pressed="false"')+'><b>Main</b><span>listens</span></button><button type="button" id="pickScreen"'+(m?' aria-pressed="false"':' class="on" aria-pressed="true"')+'><b>Screen only</b><span>shows captions</span></button></div>'}
+  function tstTitle(){ // v167 (test pages only): the church name with a small Live Translation line, in place of the big title
+    var t=String(S.get('title','')||'').trim();if(!t||/^live translation$/i.test(t))t=(typeof CHURCH!=='undefined'?CHURCH:'');
+    return (t?'<h1 class="tstName" dir="ltr">'+esc(t)+'</h1>':'')+'<div class="tstSub" dir="ltr">Live Translation \u00b7 <span lang="ar" dir="rtl">ترجمة فورية</span></div>';
+  }
   function readyHtml(){ // the screen before Start: one title, plain checks, nothing else
     function row(ok,t){return '<div class="chk'+(ok?'':' no')+'"><span></span>'+esc(t)+'</div>'}
     var key=NO_BACKUP?sxHaveKey():!!S.get('groqKey',''),rd=0,on=navigator.onLine!==false;try{rd=autoReadingPairs().length}catch(e){}
@@ -989,7 +1005,7 @@ body.running #en p .draft{opacity:1}
     var note=READYCHK.busy?'Checking: say a few words near the microphone…':READYCHK.at?'Checked at '+new Date(READYCHK.at).toTimeString().slice(0,5)+'.':'Press Check before the service to test the microphone, the hearing and the translator.';
     if(!roleChosen())return '<div class="empty ready"><h1>Live Translation</h1><div class="sharecode big">What is this device for?</div><div class="pick"><button type="button" id="pickMain"><b>Main device</b><span>Listens and makes the captions. Only one.</span></button><button type="button" id="pickScreen"><b>Screen only</b><span>Does not listen. Shows the captions.</span></button></div></div>';
     if(isScreen())return '<div class="empty ready">'+rolePick()+'<h1>Live Translation</h1><div class="sharecode">This device shows what the main device sends. It does not listen.</div><div class="follow"><input id="watchCodeBox" aria-label="Code of the main device" placeholder="CODE" maxlength="6" autocomplete="off" autocapitalize="characters" value="'+esc((VIEW&&VIEW.typed)||S.get('watchCode',''))+'"><button type="button" id="watchBtn">Follow the main device</button></div><div><button type="button" id="makeMain" class="linkbtn">Use this device as the main device instead</button></div></div>';
-    return '<div class="empty ready">'+rolePick()+'<h1>Live Translation</h1>'+(MULTI&&S.get('share','1')==='1'&&typeof Peer!=='undefined'?(SHARE.err?'<div class="sharecode warnc">'+esc(SHARE.err)+'</div>':(SHARE.show?'<div class="sharecode big">To show captions on another screen, open this same link there, tap Follow and type the code <b>'+esc(roomCode())+'</b>'+(SHARE.conns.length?' \u00b7 '+SHARE.conns.length+' following now':'')+' <button type="button" id="hideCode" class="linkbtn">Hide</button></div>':'<div class="sharecode"><button type="button" id="showCode" class="linkbtn">Show code for other screens</button>'+(SHARE.conns.length?' \u00b7 '+SHARE.conns.length+' following now':'')+'</div>')):'')+(MULTI?'<div class="follow"><span class="sharecode">Only a screen? Type the code shown on the main device:</span><input id="watchCodeBox" aria-label="Code of the main device" placeholder="CODE" maxlength="6" autocomplete="off" autocapitalize="characters" value="'+esc((VIEW&&VIEW.typed)||'')+'"><button type="button" id="watchBtn">Follow</button></div>':'')+'</div>';
+    return '<div class="empty ready">'+rolePick()+(document.body.classList.contains('tst')?tstTitle():'<h1>Live Translation</h1>')+(MULTI&&S.get('share','1')==='1'&&typeof Peer!=='undefined'?(SHARE.err?'<div class="sharecode warnc">'+esc(SHARE.err)+'</div>':(SHARE.show?'<div class="sharecode big">To show captions on another screen, open this same link there, tap Follow and type the code <b>'+esc(roomCode())+'</b>'+(SHARE.conns.length?' \u00b7 '+SHARE.conns.length+' following now':'')+' <button type="button" id="hideCode" class="linkbtn">Hide</button></div>':'<div class="sharecode"><button type="button" id="showCode" class="linkbtn">Show code for other screens</button>'+(SHARE.conns.length?' \u00b7 '+SHARE.conns.length+' following now':'')+'</div>')):'')+(MULTI?'<div class="follow"><span class="sharecode">Only a screen? Type the code shown on the main device:</span><input id="watchCodeBox" aria-label="Code of the main device" placeholder="CODE" maxlength="6" autocomplete="off" autocapitalize="characters" value="'+esc((VIEW&&VIEW.typed)||'')+'"><button type="button" id="watchBtn">Follow</button></div>':'')+'</div>';
   }
   // ---- three dots next to Start: green when ready, tap one to see what it means ----
   var DOTTIP=-1,MICDOT={ok:null,msg:'Microphone not tested yet. Tap this dot to test it.',busy:false};
@@ -999,13 +1015,13 @@ body.running #en p .draft{opacity:1}
     try{st.getTracks().forEach(function(t){t.stop()})}catch(e){}return [true,'Microphone is open']}
   function micDotTest(){if(MICDOT.busy||running)return;MICDOT.busy=true;DOTTIP=3;micBtnSet();readyRefresh();
     micOpenQuick().then(function(r){MICDOT={ok:!!r[0],msg:r[1],busy:false}},function(){MICDOT={ok:false,msg:'The microphone could not be opened on this device',busy:false}}).then(function(){dbg('MIC DOT '+(MICDOT.ok?'ok ':'FAIL ')+MICDOT.msg);DOTTIP=3;micBtnSet();readyRefresh()})}
-  function micBtnSet(){var b=document.getElementById('micBtn');if(!b)return;
+  function micBtnSet(){var b=document.getElementById('micBtn');if(!b)return;try{document.body.classList.toggle('micok',MICDOT.ok===true)}catch(e){} // v167: on the test pages Start takes the microphone button's place once it is open
     var show=!running&&!(typeof isScreen==='function'&&isScreen())&&(typeof roleChosen!=='function'||roleChosen());b.hidden=!show;if(!show)return;
     var en,ar,cls;
     if(MICDOT.busy){en='Opening microphone…';ar='جارٍ فتح الميكروفون…';cls='busy'}
     else if(MICDOT.ok===true){en='Microphone is open';ar='الميكروفون مفتوح';cls='ok'}
     else if(MICDOT.ok===false){en='Microphone problem. Tap here to try again';ar='مشكلة في الميكروفون. اضغط هنا للمحاولة مرة أخرى';cls='no'}
-    else{en='Please tap here to open microphone';ar='من فضلك اضغط هنا لفتح الميكروفون';cls='pulse'}
+    else{var tst=document.body.classList.contains('tst');en=tst?'Open microphone':'Please tap here to open microphone';ar=tst?'افتح الميكروفون':'من فضلك اضغط هنا لفتح الميكروفون';cls='pulse'}
     b.className=cls;b.setAttribute('aria-label',en);document.getElementById('micEn').textContent=en;document.getElementById('micAr').textContent=ar;document.getElementById('micMsg').textContent=(!MICDOT.busy&&MICDOT.ok===false&&MICDOT.msg)?MICDOT.msg:''}
   function readyDots(list){var el=document.getElementById('readyDots');if(!el)return;micBtnSet();
     el.innerHTML=list.map(function(x,i){return '<button type="button" data-i="'+i+'" class="'+(x[0]===null?'idle':x[0]?'':'no')+'" aria-label="'+esc(x[1])+'"><i></i></button>'}).join('')+(DOTTIP>=0&&DOTTIP!==3&&list[DOTTIP]?'<div id="dotTip" role="status">'+esc(list[DOTTIP][1])+'</div>':'');}
@@ -2033,7 +2049,7 @@ body.running #en p .draft{opacity:1}
   }
   try{$('dirAE').onclick=function(){applyDir('ae')};$('dirEA').onclick=function(){applyDir('ea')}}catch(e){}
   var EA_ON=/\/test\//.test(location.pathname)||[].some.call(document.querySelectorAll('body>div'),function(d){return d.textContent==='TEST VERSION'}); // v163: Mina 2026-11-30: English to Arabic and the choice screen stay on the TEST pages only (for weeks) until he says otherwise; the church link stays Arabic to English even if a later build is published
-  setTimeout(function(){if(!EA_ON){applyDir('ae',true);try{$('dirPick').hidden=true}catch(e){}return}document.body.classList.add('tst');if(!DIRSET)showDirPick()},0); // v165: body.tst marks the test pages for test-only looks
+  setTimeout(function(){if(!EA_ON){applyDir('ae',true);try{$('dirPick').hidden=true}catch(e){}return}document.body.classList.add('tst');try{render()}catch(e){}if(!DIRSET)showDirPick()},0); // v165: body.tst marks the test pages for test-only looks
 
   // what Soniox is told before the sound starts, in this direction: English, the church's English words, no translation
   function sxStartEA(){
