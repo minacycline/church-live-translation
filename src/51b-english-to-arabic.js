@@ -11,10 +11,11 @@
     DIR=d==='ea'?'ea':'ae';DIRSET=true;var T=dirText(),ea=DIR==='ea';
     try{document.body.classList.toggle('ea',ea)}catch(e){}
     try{var e1=$('en');if(ea){e1.setAttribute('dir','rtl');e1.setAttribute('lang','ar')}else{e1.removeAttribute('dir');e1.removeAttribute('lang')}}catch(e){}
-    try{var g=$('liveTag');if(g&&!g.classList.contains('weak'))$('liveTagA').textContent=T.tagA;$('liveTagB').textContent=T.tagB;g.setAttribute('dir',ea?'rtl':'ltr')}catch(e){}
+    try{var g=$('liveTag');if(g&&!g.classList.contains('weak')){$('liveTagA').textContent=T.tagA;$('liveTagB').textContent=T.tagB}else if(g)holdNote(g.title||'weak');g.setAttribute('dir',ea?'rtl':'ltr')}catch(e){}
     try{MIC_TIP=T.tip;MIC_LOW=T.low;var bn=$('betaNote');$('betaNoteB').textContent=bn&&bn.classList.contains('low')?T.low:T.tip}catch(e){}
     try{$('closingLine').textContent=T.close;$('closingLine').setAttribute('dir',ea?'rtl':'ltr')}catch(e){}
     try{$('dirPick').classList.add('picked');$('dirAE').className='dpBtn '+(ea?'off':'on');$('dirEA').className='dpBtn '+(ea?'on':'off');document.body.classList.add('dirset')}catch(e){} // v164: the choice stays on the same screen, the chosen box grows and the other greys out
+    if(ea)setTimeout(function(){try{enIndex()}catch(e){}},400); // v168: the English verse index is built before Start, not on the first sentence
     if(!quiet)dbg('DIRECTION chosen: '+(ea?'English to Arabic':'Arabic to English'));
     try{render()}catch(e){}
   }
@@ -44,7 +45,7 @@
     return cfg;
   }
 
-  var SYS_EA='You translate a live Coptic Orthodox church service, spoken in English, into formal Modern Standard Arabic (الفصحى) for a screen that an Arabic-speaking congregation reads. Most of it is a sermon; the speaker also makes ordinary announcements (events, money, dates, schedules): translate those plainly. Write clear, simple formal Arabic: not Egyptian dialect, and not stiff or old-fashioned. Use the Van Dyck Arabic Bible for Bible names, books and quoted verses, and the usual Coptic Orthodox Arabic church words (the Divine Liturgy = القداس الإلهي, Holy Communion = التناول, the Synaxarium = السنكسار, Pope = البابا, Bishop = الأسقف or الأنبا before a name, deacon = الشماس, a priest called Father or Fr. before his name = أبونا, my beloved = أحبائي, the Theotokos = والدة الإله). The opening prayer In the name of the Father, the Son and the Holy Spirit, one God, Amen is always: بسم الآب والابن والروح القدس الإله الواحد، آمين. Keep every negation, number, date and name exactly, and never add a word or a name the speaker did not say. Never explain or comment. The speech is cut at pauses, so a piece can start or end mid-sentence: translate exactly that piece, and never repeat what was already translated before it. If an English word was clearly misheard, use the church word that fits; if a part is garbled, leave it out rather than guess. If the piece is already Arabic, return it as said. Use Arabic punctuation (، ؟). No diacritics unless a word would be misread without them.';
+  var SYS_EA='You translate a live Coptic Orthodox church service, spoken in English, into formal Modern Standard Arabic (الفصحى) for a screen that an Arabic-speaking congregation reads. Most of it is a sermon; the speaker also makes ordinary announcements (events, money, dates, schedules): translate those plainly. Write clear, simple formal Arabic: not Egyptian dialect, and not stiff or old-fashioned. Use the Van Dyck Arabic Bible for Bible names, books and quoted verses, and the usual Coptic Orthodox Arabic church words (the Divine Liturgy = القداس الإلهي, Holy Communion = التناول, the Synaxarium = السنكسار, Pope = البابا, Bishop = الأسقف or الأنبا before a name, deacon = الشماس, a priest called Father or Fr. before his name = أبونا, my beloved = أحبائي, the Theotokos = والدة الإله). The opening prayer In the name of the Father, the Son and the Holy Spirit, one God, Amen is always: بسم الآب والابن والروح القدس الإله الواحد، آمين. Keep every negation, number, date and name exactly, and never add a word or a name the speaker did not say. Never explain or comment. The speech is cut at pauses, so a piece can start or end mid-sentence: translate exactly that piece, and never repeat what was already translated before it. If an English word was clearly misheard, use the church word that fits; if a part is garbled, leave it out rather than guess. If the piece is already Arabic, return it as said. In church, fast, the fast, this fast, a fast and fasting are about fasting (الصوم، يصوم، صائمون) unless the sentence is plainly about speed (run fast, a fast car, quickly): then سريع or بسرعة. When the speaker contrasts the two meanings, write each by its own meaning (fasting = الصوم, quick = السرعة or سريع), never the same Arabic word for both. Use Arabic punctuation (، ؟). No diacritics unless a word would be misread without them.';
   var SAINT_EN=/\b(st\.?|saint|martyr|feast|commemorat|synaxarium|anba|abba|pope|patriarch|bishop|departure|repose)\b/i;
   function glossEA(t){ // the church's own pairs whose English appears in the sentence, so Claude uses the same Arabic
     var low=' '+String(t||'').toLowerCase().replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ')+' ',out=[],seen={};
@@ -53,10 +54,25 @@
     try{var bn=window.BIBLE_NAMES||{};Object.keys(bn).forEach(function(a){if(out.length<30)put(bn[a],a)})}catch(e){}
     return out.length?'\n\nThe church\'s own Arabic for words in this sentence (use exactly these):\n'+out.join('\n'):'';
   }
+  // v168: a Bible verse quoted in English is matched to its verse (English of the library) and the Van Dyck Arabic goes to the translator as a wording guide
+  var ENX=null;
+  function enW(s){return String(s||'').toLowerCase().replace(/[^a-z0-9' ]+/g,' ').split(' ').filter(function(w){return w.length>1&&!/^(the|and|of|to|a|in|that|is|for|he|it|you|his|was|be|with|as|on|not|but|i|my|me|we|they|them|this|will|are|have|has|had|so|by|from|at|or|an|all|who|which|your|our|their|him|her|she|there|then|no|if|do|did|shall|one|unto|said|also|were|been|into|what|when|even|us|out|up)$/.test(w)})}
+  function enIndex(){
+    if(ENX)return ENX;if(!window.BIBLE)return null;
+    var e=[],idx={},df={};
+    Object.keys(window.BIBLE).forEach(function(bk){var name=(window.BIBLE_BOOKS||{})[bk]||'';Object.keys(window.BIBLE[bk]).forEach(function(ch){window.BIBLE[bk][ch].forEach(function(v){var w=enW(v[2]);if(w.length<3)return;var id=e.length;e.push({ar:v[1],en:v[2],r:name+' '+ch+':'+v[0],w:w});var s={};w.forEach(function(x){if(s[x])return;s[x]=1;(idx[x]=idx[x]||[]).push(id);df[x]=(df[x]||0)+1})})})});
+    var N=e.length;ENX={e:e,idx:idx,idf:function(x){return Math.log((N+1)/((df[x]||0)+1))}};return ENX;
+  }
+  function verseEA(src){
+    try{var X=enIndex();if(!X)return null;var A=enW(src);if(A.length<5)return null;
+      var hits={},seen={};A.forEach(function(w){if(seen[w])return;seen[w]=1;var ids=X.idx[w];if(!ids||ids.length>1500)return;var f=X.idf(w);ids.forEach(function(id){hits[id]=(hits[id]||0)+f})});
+      var best=null,bs=0;Object.keys(hits).sort(function(a,b){return hits[b]-hits[a]}).slice(0,30).forEach(function(id){var v=X.e[id],set={},tot=0,got=0;v.w.forEach(function(x){set[x]=1});A.forEach(function(x){var f=X.idf(x);tot+=f;if(set[x])got+=f});var c=tot?got/tot:0,cov=v.w.filter(function(x){return A.indexOf(x)>=0}).length/v.w.length;if(c>=0.7&&cov>=0.5&&c+cov>bs){bs=c+cov;best=v}});
+      return best}catch(e){return null}
+  }
   async function groqEA(src,prevItem,item,deadline){
     var ctxItems=lines.slice(-4).filter(function(l){return l!==item&&l.en&&l.dir==='ea'}).slice(-2);
-    var notes=S.get('notes','');
-    var sys=SYS_EA+(sermonMemo?'\n\nWhat the talk is about so far: '+sermonMemo:'')+dateNote()+(readingTitle()?'\n\nToday\'s readings in the Coptic lectionary: '+readingTitle():'')+(SAINT_EN.test(src)?saintsToday():'')+glossEA(src)+(notes?'\n\nNotes from the church about today:\n'+notes:'')+'\n\nReply with JSON only: {"new":"..."}. "new" is the formal Arabic of the NEW sentence only.';
+    var notes=S.get('notes','');var vs=verseEA(src);if(vs)dbg('VERSE guide for the translator: '+vs.r);
+    var sys=SYS_EA+(vs?'\n\nThe speaker may be quoting '+vs.r+'. Its Van Dyck Arabic is: '+vs.ar+'\nIf he is quoting it, use this Arabic wording for the part he actually said, and nothing he did not say.':'')+(sermonMemo?'\n\nWhat the talk is about so far: '+sermonMemo:'')+dateNote()+(readingTitle()?'\n\nToday\'s readings in the Coptic lectionary: '+readingTitle():'')+(SAINT_EN.test(src)?saintsToday():'')+glossEA(src)+(notes?'\n\nNotes from the church about today:\n'+notes:'')+'\n\nReply with JSON only: {"new":"..."}. "new" is the formal Arabic of the NEW sentence only.';
     var u=(ctxItems.length?'Earlier (context only, already on the screen):\n'+ctxItems.map(function(l){return l.ar+'\n→ '+l.en}).join('\n')+'\n\n':'')+'NEW sentence to translate:\n'+src+(item&&item.after?'\n\nRight AFTER the NEW sentence he goes on to say (context only: use it to understand the NEW sentence, and never translate it or put any of it in your answer):\n'+item.after:'');
     var res=await chatCall([{role:'system',content:sys},{role:'user',content:u}],400,0.2,false,deadline,null);
     var out=String(res.text||'');lastModel=res.model;
@@ -81,7 +97,7 @@
       var tryN=0,again=function(e){if(!running||e.stale||e.kind==='credit'||e.kind==='key'||/stopped|no translator/.test(e.message))throw e;tryN++;if(tryN>6||Date.now()-item.t0>30000)throw e;dbg('TRANSLATE hiccup ('+e.message+'), trying the same sentence again (try '+(tryN+1)+')');if(tryN===2)serviceDown('claudenet',navigator.onLine===false?'TRANSLATION PAUSED: no internet on this device.':'TRANSLATION PAUSED: Claude is not answering. Sentences are kept and shown when it returns.');return new Promise(function(x){setTimeout(x,Math.min(2500*tryN,6000))}).then(once).catch(again)};
       return once().catch(again);
     }).then(function(out){
-      out=String(out||'').trim();dbg('TRANSLATED '+((Date.now()-item.t0)/1000).toFixed(1)+'s ['+(lastModel||'?')+'] to Arabic: '+out.slice(0,70));
+      out=String(out||'').trim();dbg('TRANSLATED '+((Date.now()-item.t0)/1000).toFixed(1)+'s'+spk(item)+' ['+(lastModel||'?')+'] to Arabic: '+out.slice(0,70));
       if(!out||!/[؀-ۿ]/.test(out)||/^\s*(""|\[.*\])\s*$/.test(out)){var i=lines.indexOf(item);if(i>-1)lines.splice(i,1);render();dbg('SENTENCE dropped: the translator returned no Arabic for it');try{MISSED.push({ar:String(src).slice(0,4000),why:'the translator returned no Arabic'})}catch(x){}return}
       var ix=lines.indexOf(item),pv=ix>0?lines[ix-1]:null;
       if(pv&&pv.en){var k=ovlEA(pv.en,out);if(k){out=out.split(/\s+/).slice(k).join(' ');dbg('TRANSLATED: dropped '+k+' words repeated from the line before')}}
