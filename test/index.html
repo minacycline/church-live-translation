@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v164">
+<meta name="build" content="v165">
 <base href="../">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -426,6 +426,10 @@ body.closed #en{visibility:hidden}
 #dirPick.picked .dpBtn.on{flex-grow:2.6;padding:26px 10px;font-size:clamp(19px,4.2vw,30px)}
 #dirPick.picked .dpBtn.off{background:#f3f4f6;border-color:#d1d5db;color:#9ca3af;opacity:.85;transform:scale(.92)}
 body:not(.dirset) #micBtn,body:not(.dirset) #go{display:none!important}
+/* v165 (test pages only): once the microphone is open its button turns yellow and flashes until Start */
+body.tst #micBtn.ok{background:#facc15;color:#1f2937;animation:micFlash 1s ease-in-out infinite}
+@keyframes micFlash{0%,100%{opacity:1}50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){body.tst #micBtn.ok{animation:none}}
 body.ea #en{direction:rtl;text-align:right;font-family:"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;letter-spacing:0!important;line-height:1.35}
 body.ea #en p,body.ea #en p.cur{letter-spacing:0!important}
 body.ea #liveTag,body.ea #betaNoteB,body.ea #closingLine{font-family:"Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;letter-spacing:0}
@@ -2028,7 +2032,7 @@ body.running #en p .draft{opacity:1}
   }
   try{$('dirAE').onclick=function(){applyDir('ae')};$('dirEA').onclick=function(){applyDir('ea')}}catch(e){}
   var EA_ON=/\/test\//.test(location.pathname)||[].some.call(document.querySelectorAll('body>div'),function(d){return d.textContent==='TEST VERSION'}); // v163: Mina 2026-11-30: English to Arabic and the choice screen stay on the TEST pages only (for weeks) until he says otherwise; the church link stays Arabic to English even if a later build is published
-  setTimeout(function(){if(!EA_ON){applyDir('ae',true);try{$('dirPick').hidden=true}catch(e){}return}if(!DIRSET)showDirPick()},0);
+  setTimeout(function(){if(!EA_ON){applyDir('ae',true);try{$('dirPick').hidden=true}catch(e){}return}document.body.classList.add('tst');if(!DIRSET)showDirPick()},0); // v165: body.tst marks the test pages for test-only looks
 
   // what Soniox is told before the sound starts, in this direction: English, the church's English words, no translation
   function sxStartEA(){
