@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v169">
+<meta name="build" content="v170">
 <base href="../../">
 <meta name="view" content="admin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -540,6 +540,18 @@ body.running #en .dotrow{position:absolute;left:0;right:0;bottom:.15em;text-alig
 body.running #en p{transition:opacity .5s ease,transform .5s ease,max-height .45s ease}
 body.running #en .interim,body.running #en p.interim.cur{color:#f2c94c}
 body.running #en p .draft{opacity:1}
+/* v170 (test pages only): the button that goes straight to the other direction while translating; it shows where it goes. Green = to English, blue = to Arabic, like the two boxes on the start screen */
+#dirSw{display:none;flex:none;flex-direction:column;align-items:center;gap:1px;font:700 15px/1.15 -apple-system,"Segoe UI",system-ui,sans-serif;padding:7px 16px;border-radius:999px;cursor:pointer;white-space:nowrap}
+body.tst.running:not(.viewing) #dirSw:not([hidden]){display:inline-flex}
+#dirSw span[lang=ar]{font:600 13px/1.2 "Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;opacity:.9}
+#dirSw.toEA{background:#eff6ff;border:2px solid #1d4ed8;color:#1e3a8a}
+#dirSw.toAE{background:#f0fdf4;border:2px solid #16a34a;color:#14532d}
+#dirSw.busy{opacity:.45;pointer-events:none}
+/* v170: on a phone the button keeps a short label (where it goes) so it fits next to Stop and Pause */
+@media (max-width:480px){#dirSw{padding:7px 12px;font-size:15px}#dirSw span{display:none}#dirSw::after{content:attr(data-short)}}
+/* v170: an Arabic line in the box is black on light blue (Mina 2026-11-30); before, the light blue rule did not reach the box */
+body.running #en #cbox .bx.arL{background:#bae6fd;color:#0b1220;border-radius:20px}
+body.running #en #cbox .bx.arL .ref{color:#1e3a8a}
 </style>
 <main>
   <div id="en"></div>
@@ -552,6 +564,7 @@ body.running #en p .draft{opacity:1}
   <span id="readyDots" role="group" aria-label="Ready checks"></span>
   <button id="go">Start</button>
   <button id="pause" type="button">Pause</button>
+  <button id="dirSw" type="button" hidden aria-label="Switch translation direction"><span id="dirSwA"></span><span id="dirSwB" lang="ar" dir="rtl"></span></button>
   <div id="sideMeter" title="Sound level: rises and turns green when it hears the speaker"><i></i></div>
   <span id="meter" title="Microphone level; green when the speaker's voice is detected"><i></i></span>
   <span id="status">Ready</span>
@@ -1141,7 +1154,7 @@ body.running #en p .draft{opacity:1}
     var HR=0.58,mm0=boxMeasure(),mcs=mm0?getComputedStyle(mm0):null,HW=mcs?Math.max(60,mm0.clientWidth-parseFloat(mcs.paddingLeft)-parseFloat(mcs.paddingRight)):300,HFS=mcs?parseFloat(mcs.fontSize):30;
     past.forEach(function(l){var id='h'+l.id,el=document.getElementById(id);
       if(!el){el=document.createElement('p');el.id=id;el.className='hw in'; // v90: the same line breaks as in the box (the box layout, scaled down), so a sentence leaves the box as one solid block
-        el.innerHTML='<span class="hi" style="width:'+HW+'px;margin-left:'+(-HW/2)+'px;font-size:'+HFS+'px;transform:scale('+HR+')">'+unitHtml(l)+'</span>';hist.appendChild(el);
+        el.innerHTML='<span class="hi" dir="auto" style="width:'+HW+'px;margin-left:'+(-HW/2)+'px;font-size:'+HFS+'px;transform:scale('+HR+')">'+unitHtml(l)+'</span>';hist.appendChild(el);
         el.style.height=Math.ceil(el.firstChild.offsetHeight*HR)+'px';requestAnimationFrame(function(){requestAnimationFrame(function(){el.classList.remove('in')})});setTimeout(function(){el.classList.remove('in')},400)}});
     if(!histSame)past.forEach(function(l){var el=document.getElementById('h'+l.id),b=before['h'+l.id];if(!el||b===undefined)return;var d=b-el.getBoundingClientRect().top;if(Math.abs(d)<1)return;
       el.style.transition='none';el.style.transform='translateY('+d+'px)';void el.offsetHeight;el.style.transition='';el.style.transform=''});
@@ -1157,7 +1170,7 @@ body.running #en p .draft{opacity:1}
         oldBx.classList.add('roll');(function(g){setTimeout(function(){g.style.transition=''},1100)})(hi)}
       box.dataset.id=want;
       Array.prototype.slice.call(box.children).forEach(function(el){if(!el.classList.contains('out')){el.classList.add('out');setTimeout(function(){el.remove()},el.classList.contains('roll')?1080:520)}});
-      if(want){var sp=document.createElement('div');sp.className='bx in'+(hi&&cur?' rollin':'');sp.innerHTML=cur?'<span class="bt">'+unitHtml(cur)+'</span>':DOTS;box.appendChild(sp);void sp.offsetHeight;setTimeout(function(){sp.classList.remove('in')},30)}}
+      if(want){var sp=document.createElement('div');sp.className='bx in'+(hi&&cur?' rollin':'');sp.innerHTML=cur?'<span class="bt" dir="auto">'+unitHtml(cur)+'</span>':DOTS;if(cur)sp.classList.add(/[\u0600-\u06FF]/.test(cur.t)?'arL':'enL'); /* v170: each line keeps its own language's direction and box color, also right after a switch */box.appendChild(sp);void sp.offsetHeight;setTimeout(function(){sp.classList.remove('in')},30)}}
     BIGLIVE='';lagShow();
     SHARE.rows=UNITS.slice(-3).map(function(l){return {r:l===cur?'cur':'prev',t:l.t,d:'',ref:l.ref||'',f:0}});shareQueue();
     if(txId)txSave(false);
@@ -1846,9 +1859,9 @@ body.running #en p .draft{opacity:1}
   function partialNew(t){var m=/"new"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(t);if(!m)return '';return m[1].replace(/\\"/g,'"').replace(/\\n/g,' ')}
   async function groq(ar,alts,prevItem,item,deadline){
     var arSnd=soundApply(ar);if(arSnd!==ar){dbg('NAME by sound applied: '+arSnd.slice(0,80));ar=arSnd} // v149
-    var ctxItems=lines.slice(-4,-1).filter(function(l){return l.en&&!/^\[/.test(l.en)});
+    var ctxItems=lines.slice(-4,-1).filter(function(l){return l.en&&!/^\[/.test(l.en)&&l.dir!=='ea'}); /* v170: a line from the other direction is never context */
     var prev=ctxItems.map(function(l){return l.ar+'\n→ '+l.en}).join('\n\n');
-    var canRevise=prevItem&&prevItem.en&&!prevItem.fixed&&!/^\[/.test(prevItem.en); // with two lanes the previous line may still be in flight: then it is simply not revised
+    var canRevise=prevItem&&prevItem.en&&!prevItem.fixed&&prevItem.dir!=='ea'&&!/^\[/.test(prevItem.en); // with two lanes the previous line may still be in flight: then it is simply not revised
     var g=groqGlossary(ar,prev);
     var res=await chatCall([
         {role:'system',content:SYS+(sermonMemo?'\n\nWhat the sermon is about so far (use it to choose the right meaning and names): '+sermonMemo:'')+dateNote()+(readingTitle()?'\n\nToday\'s readings in the Coptic lectionary: '+readingTitle():'')+(SAINT_RE.test(normAr(ar+' '+prev))?saintsToday():'')+(S.get('lang','mixed')==='mixed'?'\n\n'+SYS_MIXED.trim():'')+(S.get('notes','')?'\n\nNotes from the church about today:\n'+S.get('notes',''):'')+g+'\n\nThe speech is cut at pauses, so a piece can start or end mid-sentence and a short word may be missing at a cut. Reply with JSON only, "new" first: {"new":"...",'+(canRevise?'"previous":"...",':'')+'"fixes":[["misheard Arabic copied exactly from the NEW sentence","what the speaker most likely said"]],"unknown":["..."]}. "new": the English of the NEW sentence. '+(canRevise?'"previous": the English of the PREVIOUS sentence, unchanged unless the new sentence shows it was misheard or cut. ':'')+'"fixes": only real mishearings (1-3 words) that you replaced with a similar-sounding church word or name AND that your English actually uses; never a word that already makes sense where it stands, never a style or dialect change, never a negation the speaker did not say, and never a guess for a word you cannot make sense of (that word goes in "unknown"); Arabic only in both parts, one answer each (no slashes, no brackets); [] if none. "unknown": single Arabic words copied exactly from the NEW sentence that are not a real word in Arabic or in the Egyptian dialect and not a name you know, so you cannot tell what was said (usually a name that was misheard). Leave such a word out of "new" (write the sentence without it, with no dots, dash or blank in its place) and never write it in English letters as if it were a name or a place; an ordinary word you understand is never listed; [] if none.'},
@@ -1968,13 +1981,13 @@ body.running #en p .draft{opacity:1}
     if(S.get('builtin','1')==='1'){var seen={};list.forEach(function(p){seen[p.a]=1});(window.COPTIC_TERMS||[]).forEach(function(t){if(!seen[t[0]]){seen[t[0]]=1;list.push({a:t[0],b:t[1],c:!!t[2]})}})}
     return list;
   }
-  function aheadText(item){var i=lines.indexOf(item),nx=[];for(var k=i+1;i>=0&&k<lines.length&&nx.length<2;k++)if(lines[k].ar)nx.push(lines[k].ar);var live='';try{live=((SX.ar||'')+(SX.nfAr||'')).replace(/\s+/g,' ').trim()}catch(e){}if(live)nx.push(live);return nx.join(' ').slice(0,400)}
+  function aheadText(item){var i=lines.indexOf(item),nx=[],dd=(item&&item.dir)||'ae';for(var k=i+1;i>=0&&k<lines.length&&nx.length<2;k++)if(lines[k].ar&&((lines[k].dir||'ae')===dd))nx.push(lines[k].ar);var live='';try{if(!(item&&item.t0<=DIRSW_AT))live=((SX.ar||'')+(SX.nfAr||'')).replace(/\s+/g,' ').trim()}catch(e){}if(live)nx.push(live); /* v170: after a switch of direction, words in the other language are never 'what comes next' */return nx.join(' ').slice(0,400)}
   // v116: the first sentence after Start waits less (3 more words, 0.8 s of quiet, at most 2.5 s) so the first caption comes sooner; later sentences are unchanged
   var sessFirst=false;
   // v168: the true wait the congregation feels: from the first word of the sentence to its text being ready (the translate time alone hid it)
   function spk(it){return it&&it.tSpeak?' (first word to text '+((Date.now()-it.tSpeak)/1000).toFixed(1)+'s)':''}
-  function waitAhead(item){var f=!!item.first,W=f?3:6,MX=f?1200:4000,Q=f?600:1200;if(!f&&/[\u060C,]\s*$/.test(item.ar||'')){W=4;MX=2500} /* v137: a piece cut at a comma has more coming right behind it */if(/[.!?\u061F]\s*$/.test(item.ar||'')&&String(item.ar).trim().split(/\s+/).length>=5){dbg('NO WAIT: the sentence is finished');return Promise.resolve(aheadText(item))} /* v134 */if(!f&&/[.!?\u061F]\s*$/.test(item.ar||'')){W=3;MX=1200} /* v144: a short finished sentence (He wept over Jerusalem.) used to wait up to 4 s for what comes next; now 3 words or 1.2 s */return new Promise(function(res){var t0=Date.now();(function chk(){var a=aheadText(item),w=a?a.split(' ').length:0,el=Date.now()-t0;
-    if(!running||w>=W||el>MX||(el>Q&&Date.now()-lastSpeechAt>Q)){if(f)dbg('FIRST sentence waited '+(el/1000).toFixed(1)+' s for what comes next');res(a);return}setTimeout(chk,250)})()})}
+  function waitAhead(item){if(DIRSW_AT&&item.t0&&item.t0<=DIRSW_AT){dbg('NO WAIT: the direction was switched after this sentence');return Promise.resolve(aheadText(item))} /* v170: nothing more is coming in this language */var f=!!item.first,W=f?3:6,MX=f?1200:4000,Q=f?600:1200;if(!f&&/[\u060C,]\s*$/.test(item.ar||'')){W=4;MX=2500} /* v137: a piece cut at a comma has more coming right behind it */if(/[.!?\u061F]\s*$/.test(item.ar||'')&&String(item.ar).trim().split(/\s+/).length>=5){dbg('NO WAIT: the sentence is finished');return Promise.resolve(aheadText(item))} /* v134 */if(!f&&/[.!?\u061F]\s*$/.test(item.ar||'')){W=3;MX=1200} /* v144: a short finished sentence (He wept over Jerusalem.) used to wait up to 4 s for what comes next; now 3 words or 1.2 s */return new Promise(function(res){var t0=Date.now();(function chk(){var a=aheadText(item),w=a?a.split(' ').length:0,el=Date.now()-t0;
+    if(!running||(DIRSW_AT&&item.t0<=DIRSW_AT)||w>=W||el>MX||(el>Q&&Date.now()-lastSpeechAt>Q)){if(f)dbg('FIRST sentence waited '+(el/1000).toFixed(1)+' s for what comes next');res(a);return}setTimeout(chk,250)})()})}
   var qDepth=0,LATE_MS=9000,LANES=[Promise.resolve(),Promise.resolve()],laneI=0; // each sentence gets a time budget: past it, the cheaper fast translation is used so the screen never falls behind
   function endStartOverlap(a,b){ // v137: how many words at the start of b repeat the end of a (4 or more counts)
     var f=function(s){return String(s||'').trim().split(/\s+/).map(function(w){return w.toLowerCase().replace(/[^a-z0-9']+/g,'')})},A=f(a),B=f(b);
@@ -2051,8 +2064,25 @@ body.running #en p .draft{opacity:1}
     try{$('dirPick').classList.add('picked');$('dirAE').className='dpBtn '+(ea?'off':'on');$('dirEA').className='dpBtn '+(ea?'on':'off');document.body.classList.add('dirset')}catch(e){} // v164: the choice stays on the same screen, the chosen box grows and the other greys out
     if(ea)setTimeout(function(){try{enIndex()}catch(e){}},400); // v168: the English verse index is built before Start, not on the first sentence
     if(!quiet)dbg('DIRECTION chosen: '+(ea?'English to Arabic':'Arabic to English'));
+    try{dirSwLabel()}catch(e){}
     try{render()}catch(e){}
   }
+  // ---- v170 (test pages only): a button on the translation screen goes straight to the other direction, without stopping ----
+  // The sentence being heard is finished in the old direction first, the hearing line is reopened for the new language,
+  // and the captions carry on in the same yellow/blue box (each line keeps its own language). One report covers the whole service.
+  var DIRSW_AT=0,DIRSW_N=0,DIRSW_BUSY=false;
+  function dirSwLabel(){try{var ea=DIR==='ea';$('dirSwA').textContent=ea?'⇄ Arabic → English':'⇄ English → Arabic';$('dirSwB').textContent=ea?'عربي ← إنجليزي':'إنجليزي ← عربي';var b=$('dirSw');b.setAttribute('data-short',ea?'⇄ English':'⇄ عربي');b.classList.toggle('toEA',!ea);b.classList.toggle('toAE',ea);b.hidden=!EA_ON}catch(e){}}
+  function switchDir(){
+    if(!EA_ON||!running||DIRSW_BUSY)return;DIRSW_BUSY=true;
+    var to=DIR==='ea'?'ae':'ea',wasPaused=paused;
+    try{if(!wasPaused)pauseListening()}catch(e){} // finishes the sentence he was in the middle of, in the old direction, and closes the hearing line
+    DIRSW_AT=Date.now();DIRSW_N++;applyDir(to,true);
+    dbg('DIRECTION switched while translating: now '+(to==='ea'?'English to Arabic':'Arabic to English'));
+    try{sessFirst=true}catch(e){} // the first sentence in the new language waits less, like after Start
+    if(!wasPaused)try{resumeListening()}catch(e){} // the hearing line opens again with the new language
+    try{var b=$('dirSw');b.classList.add('busy');setTimeout(function(){b.classList.remove('busy');DIRSW_BUSY=false},2500)}catch(e){DIRSW_BUSY=false}
+  }
+  try{$('dirSw').onclick=switchDir}catch(e){}
   function showDirPick(){
     if(running||!EA_ON)return;try{if(typeof isScreen==='function'&&isScreen())return}catch(e){}try{if(VIEW&&VIEW.on)return}catch(e){}
     DIRSET=false;
@@ -3454,7 +3484,7 @@ body.running #en p .draft{opacity:1}
     snap=snap||{log:DBG,lines:lines,missed:MISSED,drop:DBGDROP,use:claudeUse};
     var log=snap.log.slice(),cnt=function(re){return log.filter(function(x){return re.test(x)}).length};
     var ls=snap.lines.filter(function(l){return l.en&&!l.rp&&(!l.t0||l.t0>=began-2000)}), /* v118: earlier sessions' captions brought back on screen are not this session */lat=ls.filter(function(l){return l.t0&&l.t1}).map(function(l){return (l.t1-l.t0)/1000}).sort(function(a,b){return a-b});var spd=ls.filter(function(l){return l.tSpeak&&l.t1}).map(function(l){return (l.t1-l.tSpeak)/1000}).sort(function(a,b){return a-b}); /* v168 first word to text */
-    return {app:(document.querySelector('meta[name=build]')||{}).content,dir:DIR, /* v163: ae Arabic to English, ea English to Arabic (then ar holds the English heard and en the Arabic shown) */page:location.pathname,test:!!test,began:new Date(began).toISOString(),ended:new Date().toISOString(),minutes:Math.round((Date.now()-began)/6000)/10,
+    return {app:(document.querySelector('meta[name=build]')||{}).content,dir:DIR,dirSwitches:DIRSW_N, /* v170: times the direction was switched while translating */ /* v163: ae Arabic to English, ea English to Arabic (then ar holds the English heard and en the Arabic shown) */page:location.pathname,test:!!test,began:new Date(began).toISOString(),ended:new Date().toISOString(),minutes:Math.round((Date.now()-began)/6000)/10,
       device:navigator.userAgent,devCode:devCode(),sentences:ls.length, /* v129 */
       delay:{median:lat.length?lat[Math.floor(lat.length/2)]:null,slowest:lat.length?lat[lat.length-1]:null},speakDelay:{median:spd.length?spd[Math.floor(spd.length/2)]:null,slowest:spd.length?spd[spd.length-1]:null},
       drops:cnt(/HOLD line lost/),longDrops:cnt(/HOLD no line for/),stalls:cnt(/STREAM line stalled/),down:log.filter(function(x){return /\sDOWN /.test(x)}).map(function(x){return x.slice(0,300)}),
