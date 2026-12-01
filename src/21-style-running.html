@@ -54,4 +54,16 @@ body.running #en .dotrow{position:absolute;left:0;right:0;bottom:.15em;text-alig
 body.running #en p{transition:opacity .5s ease,transform .5s ease,max-height .45s ease}
 body.running #en .interim,body.running #en p.interim.cur{color:#f2c94c}
 body.running #en p .draft{opacity:1}
+/* v170 (test pages only): the button that goes straight to the other direction while translating; it shows where it goes. Green = to English, blue = to Arabic, like the two boxes on the start screen */
+#dirSw{display:none;flex:none;flex-direction:column;align-items:center;gap:1px;font:700 15px/1.15 -apple-system,"Segoe UI",system-ui,sans-serif;padding:7px 16px;border-radius:999px;cursor:pointer;white-space:nowrap}
+body.tst.running:not(.viewing) #dirSw:not([hidden]){display:inline-flex}
+#dirSw span[lang=ar]{font:600 13px/1.2 "Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;opacity:.9}
+#dirSw.toEA{background:#eff6ff;border:2px solid #1d4ed8;color:#1e3a8a}
+#dirSw.toAE{background:#f0fdf4;border:2px solid #16a34a;color:#14532d}
+#dirSw.busy{opacity:.45;pointer-events:none}
+/* v170: on a phone the button keeps a short label (where it goes) so it fits next to Stop and Pause */
+@media (max-width:480px){#dirSw{padding:7px 12px;font-size:15px}#dirSw span{display:none}#dirSw::after{content:attr(data-short)}}
+/* v170: an Arabic line in the box is black on light blue (Mina 2026-11-30); before, the light blue rule did not reach the box */
+body.running #en #cbox .bx.arL{background:#bae6fd;color:#0b1220;border-radius:20px}
+body.running #en #cbox .bx.arL .ref{color:#1e3a8a}
 </style>
