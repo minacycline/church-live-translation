@@ -17,8 +17,25 @@
     try{$('dirPick').classList.add('picked');$('dirAE').className='dpBtn '+(ea?'off':'on');$('dirEA').className='dpBtn '+(ea?'on':'off');document.body.classList.add('dirset')}catch(e){} // v164: the choice stays on the same screen, the chosen box grows and the other greys out
     if(ea)setTimeout(function(){try{enIndex()}catch(e){}},400); // v168: the English verse index is built before Start, not on the first sentence
     if(!quiet)dbg('DIRECTION chosen: '+(ea?'English to Arabic':'Arabic to English'));
+    try{dirSwLabel()}catch(e){}
     try{render()}catch(e){}
   }
+  // ---- v170 (test pages only): a button on the translation screen goes straight to the other direction, without stopping ----
+  // The sentence being heard is finished in the old direction first, the hearing line is reopened for the new language,
+  // and the captions carry on in the same yellow/blue box (each line keeps its own language). One report covers the whole service.
+  var DIRSW_AT=0,DIRSW_N=0,DIRSW_BUSY=false;
+  function dirSwLabel(){try{var ea=DIR==='ea';$('dirSwA').textContent=ea?'⇄ Arabic → English':'⇄ English → Arabic';$('dirSwB').textContent=ea?'عربي ← إنجليزي':'إنجليزي ← عربي';var b=$('dirSw');b.setAttribute('data-short',ea?'⇄ English':'⇄ عربي');b.classList.toggle('toEA',!ea);b.classList.toggle('toAE',ea);b.hidden=!EA_ON}catch(e){}}
+  function switchDir(){
+    if(!EA_ON||!running||DIRSW_BUSY)return;DIRSW_BUSY=true;
+    var to=DIR==='ea'?'ae':'ea',wasPaused=paused;
+    try{if(!wasPaused)pauseListening()}catch(e){} // finishes the sentence he was in the middle of, in the old direction, and closes the hearing line
+    DIRSW_AT=Date.now();DIRSW_N++;applyDir(to,true);
+    dbg('DIRECTION switched while translating: now '+(to==='ea'?'English to Arabic':'Arabic to English'));
+    try{sessFirst=true}catch(e){} // the first sentence in the new language waits less, like after Start
+    if(!wasPaused)try{resumeListening()}catch(e){} // the hearing line opens again with the new language
+    try{var b=$('dirSw');b.classList.add('busy');setTimeout(function(){b.classList.remove('busy');DIRSW_BUSY=false},2500)}catch(e){DIRSW_BUSY=false}
+  }
+  try{$('dirSw').onclick=switchDir}catch(e){}
   function showDirPick(){
     if(running||!EA_ON)return;try{if(typeof isScreen==='function'&&isScreen())return}catch(e){}try{if(VIEW&&VIEW.on)return}catch(e){}
     DIRSET=false;
