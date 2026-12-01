@@ -98,6 +98,6 @@
     if(S.get('builtin','1')==='1'){var seen={};list.forEach(function(p){seen[p.a]=1});(window.COPTIC_TERMS||[]).forEach(function(t){if(!seen[t[0]]){seen[t[0]]=1;list.push({a:t[0],b:t[1],c:!!t[2]})}})}
     return list;
   }
-  function aheadText(item){var i=lines.indexOf(item),nx=[];for(var k=i+1;i>=0&&k<lines.length&&nx.length<2;k++)if(lines[k].ar)nx.push(lines[k].ar);var live='';try{live=((SX.ar||'')+(SX.nfAr||'')).replace(/\s+/g,' ').trim()}catch(e){}if(live)nx.push(live);return nx.join(' ').slice(0,400)}
+  function aheadText(item){var i=lines.indexOf(item),nx=[],dd=(item&&item.dir)||'ae';for(var k=i+1;i>=0&&k<lines.length&&nx.length<2;k++)if(lines[k].ar&&((lines[k].dir||'ae')===dd))nx.push(lines[k].ar);var live='';try{if(!(item&&item.t0<=DIRSW_AT))live=((SX.ar||'')+(SX.nfAr||'')).replace(/\s+/g,' ').trim()}catch(e){}if(live)nx.push(live); /* v170: after a switch of direction, words in the other language are never 'what comes next' */return nx.join(' ').slice(0,400)}
   // v116: the first sentence after Start waits less (3 more words, 0.8 s of quiet, at most 2.5 s) so the first caption comes sooner; later sentences are unchanged
   var sessFirst=false;

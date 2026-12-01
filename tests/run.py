@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 PAGE = sys.argv[1] if len(sys.argv) > 1 else "test/index.html"
 EXPORT = ("window.__h={fix:function(t){return applyFixes(fixNames(cleanHeard(t,true)))},terms:function(){return sxStart().context.terms},"
  "ctxLen:function(){return JSON.stringify(sxStart().context).length},sxMessage:function(m){return sxMessage(m,DG.ws)},onFinal:onFinal,"
- "lines:function(){return lines},DG:DG,setSX:function(x){SX=x},dbg:function(){return DBG.slice()},run:function(v){running=v;DBG0=Date.now()},state:function(){return (running?1:0)+(paused?2:0)},low:{tick:lowTick,reset:lowReset},began:function(v){if(v!==undefined)sessionBegan=v;return sessionBegan},cy:{date:copticDate,seasons:churchSeasons,terms:dateTerms,note:dateNote,saints:saintNames,month:monthRepair},safe:function(a,b){return fixSafe(a,b,'')},gloss:function(a){return groqGlossary(a,'')},dir:function(d){applyDir(d,true)},cfg:function(){return sxStart()},glossEA:function(t){return glossEA(t)},brk:function(t){return sxBreakEn(t.split(/(?= )/).map(function(w){return [w,0.9]}))},hold:function(t){holdNote(t);var g=document.getElementById('liveTag');return {a:document.getElementById('liveTagA').textContent,b:document.getElementById('liveTagB').textContent,weak:g.classList.contains('weak'),bshow:getComputedStyle(document.getElementById('liveTagB')).display}},sysEA:function(){return SYS_EA},verseEA:function(t){var v=verseEA(t);return v?v.r:''},picked:function(){return {dir:DIR,set:DIRSET,shown:!document.getElementById('dirPick').hidden&&!document.body.classList.contains('dirset'),go:getComputedStyle(document.getElementById('go')).display!=='none',mic:getComputedStyle(document.getElementById('micBtn')).display!=='none',on:document.getElementById('dirEA').className,ea:document.body.classList.contains('ea'),rtl:document.getElementById('en').getAttribute('dir'),tag:document.getElementById('liveTagA').textContent,close:document.getElementById('closingLine').textContent}}};")
+ "lines:function(){return lines},DG:DG,setSX:function(x){SX=x},dbg:function(){return DBG.slice()},run:function(v){running=v;DBG0=Date.now()},state:function(){return (running?1:0)+(paused?2:0)},low:{tick:lowTick,reset:lowReset},began:function(v){if(v!==undefined)sessionBegan=v;return sessionBegan},cy:{date:copticDate,seasons:churchSeasons,terms:dateTerms,note:dateNote,saints:saintNames,month:monthRepair},safe:function(a,b){return fixSafe(a,b,'')},gloss:function(a){return groqGlossary(a,'')},dir:function(d){applyDir(d,true)},sw:function(){switchDir();return {dir:DIR,n:DIRSW_N,p:paused}},swBtn:function(){var b=document.getElementById('dirSw');return {show:getComputedStyle(b).display!=='none',a:document.getElementById('dirSwA').textContent,cls:b.className}},ui:function(){ui()},cfg:function(){return sxStart()},glossEA:function(t){return glossEA(t)},brk:function(t){return sxBreakEn(t.split(/(?= )/).map(function(w){return [w,0.9]}))},hold:function(t){holdNote(t);var g=document.getElementById('liveTag');return {a:document.getElementById('liveTagA').textContent,b:document.getElementById('liveTagB').textContent,weak:g.classList.contains('weak'),bshow:getComputedStyle(document.getElementById('liveTagB')).display}},sysEA:function(){return SYS_EA},verseEA:function(t){var v=verseEA(t);return v?v.r:''},picked:function(){return {dir:DIR,set:DIRSET,shown:!document.getElementById('dirPick').hidden&&!document.body.classList.contains('dirset'),go:getComputedStyle(document.getElementById('go')).display!=='none',mic:getComputedStyle(document.getElementById('micBtn')).display!=='none',on:document.getElementById('dirEA').className,ea:document.body.classList.contains('ea'),rtl:document.getElementById('en').getAttribute('dir'),tag:document.getElementById('liveTagA').textContent,close:document.getElementById('closingLine').textContent}}};")
 M = {"delay": 0.3, "fail_until": 0, "replies": [], "n": 0, "part": 0}
 FAILS = []
 def check(name, ok, detail=""):
@@ -22,7 +22,8 @@ async def route(r):
         M.setdefault("sys", []).append(json.loads(q.post_data or "{}").get("system", "") or json.loads(q.post_data or "{}").get("messages", [{}])[0].get("content", ""))
         if "only PART of a Bible verse" in u: M["part"] += 1
         M.setdefault("users", []).append(u)
-        t = M["replies"].pop(0) if M["replies"] else "Line %d of the talk, %s." % (M["n"], "with hint" if "rough English" in u else "no hint")
+        t = next((v for k, v in M.get("map", {}).items() if k in u), None)
+        if t is None: t = M["replies"].pop(0) if M["replies"] else "Line %d of the talk, %s." % (M["n"], "with hint" if "rough English" in u else "no hint")
         await asyncio.sleep(M["delay"])
         return await r.fulfill(status=200, content_type="application/json", headers=H,
             body=json.dumps({"content": [{"type": "text", "text": t[4:] if t.startswith("RAW:") else json.dumps({"new": t})}], "usage": {"input_tokens": 1, "output_tokens": 1}}))
@@ -235,6 +236,22 @@ async def main():
         M.update(delay=0.5, fail_until=0, replies=["القديس موسى القوي شخصية بارزة جدًا في الكنيسة القبطية الأرثوذكسية،", "وكثيرون يعرفون من هو،", "وفي الواقع يوجد دير باسمه في تكساس."], n=0); pg = await page(); await pg.evaluate("()=>window.__h.dir('ea')")
         r = await pg.evaluate(STREAM, {"ar": "Saint Moses the Strong is a very prominent figure in the Coptic Orthodox Church, and so many people know who he is, and in fact there is a monastery in his name in Texas. <end>", "en": "", "gap": 250, "tail": 5000}); await pg.close()
         check("EA stream: a 32-word English sentence shows in more than one piece, all translated, nothing lost", len(r["lines"]) >= 2 and r["cuts"] >= 1 and r["lost"] == 0 and all(l["en"] for l in r["lines"]), r)
+        # v170: the button on the translation screen switches direction without stopping
+        M.update(delay=0.3, fail_until=0, replies=[], map={"النهارده يا أحبائي": "Today, my beloved, we want to talk about love.", "Today we talk": "اليوم نتكلم عن المحبة.", "والمحبة لا تسقط": "And love never fails."}, n=0, sys=[], users=[]); pg = await page()
+        w = await pg.evaluate(r"""async()=>{const H=window.__h,sl=ms=>new Promise(r=>setTimeout(r,ms));H.dir('ae');H.run(true);H.ui();const b0=H.swBtn();
+          H.DG.ws={__sn:true,readyState:3};H.DG.live=true;H.setSX({ar:'النهارده يا أحبائي عايزين نتكلم عن المحبة',en:'',nfAr:'',nfEn:'',at:0,shown:0});
+          const s1=H.sw();const b1=H.swBtn();await sl(400);H.onFinal('Today we talk about love.',[]);await sl(4500);
+          await sl(2700);const s2=H.sw();await sl(400);H.onFinal('والمحبة لا تسقط أبدا.',[]);await sl(4500);
+          return {b0,b1,s1,s2,lines:H.lines().map(l=>({ar:l.ar,en:l.en||'',d:l.dir||'ae'})),st:H.state()}}""")
+        await pg.close()
+        check("switch: button shows on the translation screen with where it goes", w["b0"]["show"] and "English → Arabic" in w["b0"]["a"] and "toEA" in w["b0"]["cls"] and "Arabic → English" in w["b1"]["a"] and "toAE" in w["b1"]["cls"], [w["b0"], w["b1"]])
+        check("switch: goes to the other direction and back, keeps translating, never left paused", w["s1"]["dir"] == "ea" and w["s2"]["dir"] == "ae" and w["s2"]["n"] == 2 and w["st"] == 1, [w["s1"], w["s2"], w["st"]])
+        L = w["lines"]
+        check("switch: the half-heard sentence is finished in the old direction, then each language goes its own way", len(L) == 3 and L[0]["d"] == "ae" and L[0]["en"].startswith("Today, my beloved") and L[1]["d"] == "ea" and L[1]["en"] == "اليوم نتكلم عن المحبة." and L[2]["d"] == "ae" and L[2]["en"] == "And love never fails.", L)
+        U = M.get("users", [])
+        UA = [u for u in U if "النهارده يا أحبائي" in u]; UE = [u for u in U if "Today we talk" in u]; UB = [u for u in U if "والمحبة لا تسقط" in u]
+        check("switch: words in the other language are never sent as context or as 'what comes next'", len(U) == 3 and len(UA) == len(UE) == len(UB) == 1 and "Today we" not in UA[0] and "النهارده" not in UE[0] and "اليوم نتكلم" not in UB[0] and "Today we talk" not in UB[0], [u[:200] for u in U])
+        M.pop("map", None)
         check("no page errors", not errs, errs[:3]); await b.close()
     srv.shutdown(); print("\n%d failed" % len(FAILS) if FAILS else "\nall passed"); sys.exit(1 if FAILS else 0)
 asyncio.run(main())
