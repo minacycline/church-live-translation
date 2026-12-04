@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v171">
+<meta name="build" content="v173">
 <base href="../">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -521,7 +521,7 @@ body.running #en p.cur{color:#f2c94c;background:#1d1d24;border-radius:18px;paddi
 body.running #en #hist{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;gap:.4em;overflow:hidden;padding:0 .4em .6em;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 45%);mask-image:linear-gradient(to bottom,transparent 0,#000 45%)}
 body.running #en #hist p{font-size:.6em;line-height:1.3;font-weight:600;color:#8d8d93;margin:0;opacity:1;max-height:none;transition:opacity .5s ease,transform .5s ease}
 body.running #en #hist p.in{opacity:0;transform:translateY(1.2em)}body.running #en #hist p.out{opacity:0}
-body.running #en #cbox{position:relative;flex:none;height:33vh;background:#bae6fd;color:#0b1220;border-radius:20px;overflow:hidden;margin:0 0 .15em}
+body.running #en #cbox{position:relative;flex:none;height:33vh;background:#f2c94c;color:#121214;border-radius:20px;overflow:hidden;margin:0 0 .15em;transition:background-color .35s ease}
 body.running #en #cbox .bx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:.25em .7em;font-size:1.05em;line-height:1.25;font-weight:700;overflow:hidden;transition:opacity .45s ease,transform .45s ease}
 body.running #en #cbox .bx.in{opacity:0;transform:translateY(18%)}body.running #en #cbox .bx.out{opacity:0;transform:translateY(-45%)}
 body.running #en #hist p.hw{position:relative;flex:none;font-size:1em;transition:opacity .5s ease,transform 1s cubic-bezier(.45,0,.2,1)}
@@ -532,7 +532,7 @@ body.running #en #cbox .bx.rollin{transition:transform 1s cubic-bezier(.45,0,.2,
 body.running #en #cbox .bx.rollin.in{opacity:1;transform:translateY(105%)}
 body.running #en #cmeas{position:absolute;left:-200vw;top:0;visibility:hidden;pointer-events:none;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;padding:.25em .7em;font-size:1.05em;line-height:1.25;font-weight:700;overflow:hidden}
 body.running #en #cbox .bx{box-sizing:border-box}
-body.running #en #cbox .ref{color:#1e3a8a}body.running #en #cbox .dots i{background:#121214}
+body.running #en #cbox .ref{color:#5a4a12}body.running #en #cbox .dots i{background:#121214}
 body.running #en:has(#cbox){justify-content:flex-end;padding-bottom:0;gap:0}
 body.running #en .dotrow{position:absolute;left:0;right:0;bottom:.15em;text-align:center;color:#77777d;font-size:.6em;line-height:1}
 body.running #en p{transition:opacity .5s ease,transform .5s ease,max-height .45s ease}
@@ -540,7 +540,7 @@ body.running #en .interim,body.running #en p.interim.cur{color:#f2c94c}
 body.running #en p .draft{opacity:1}
 /* v170 (test pages only): the button that goes straight to the other direction while translating; it shows where it goes. Green = to English, blue = to Arabic, like the two boxes on the start screen */
 #dirSw{display:none;flex:none;flex-direction:column;align-items:center;gap:1px;font:700 15px/1.15 -apple-system,"Segoe UI",system-ui,sans-serif;padding:7px 16px;border-radius:999px;cursor:pointer;white-space:nowrap}
-body.tst.running:not(.viewing) #dirSw:not([hidden]){display:inline-flex}
+/* v173 (Mina 2026-12-03): the switch button is removed from the translating screen (it caused errors); the direction is chosen on the start screen only. The rule that showed it is gone, so it stays display:none */
 #dirSw span[lang=ar]{font:600 13px/1.2 "Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;opacity:.9}
 #dirSw.toEA{background:#eff6ff;border:2px solid #1d4ed8;color:#1e3a8a}
 #dirSw.toAE{background:#f0fdf4;border:2px solid #16a34a;color:#14532d}
@@ -548,9 +548,9 @@ body.tst.running:not(.viewing) #dirSw:not([hidden]){display:inline-flex}
 /* v170: on a phone the button keeps a short label (where it goes) so it fits next to Stop and Pause */
 @media (max-width:480px){#dirSw{padding:7px 12px;font-size:15px}#dirSw span{display:none}#dirSw::after{content:attr(data-short)}}
 /* v170: an Arabic line in the box is black on light blue (Mina 2026-11-30); before, the light blue rule did not reach the box */
-body.running #en #cbox .bx.arL{background:#bae6fd;color:#0b1220;border-radius:20px}
-body.running #en #cbox .bx.arL .ref{color:#1e3a8a}
-/* v171 (test pages only): the English box is light blue with black words too, the same as the Arabic box (Mina 2026-12-01; was yellow) */
+/* v172 (Mina 2026-12-03): the box color tells which page you are on. Arabic to English (English words) = yellow, English to Arabic (Arabic words) = light blue. The color follows the direction, so it changes the moment the switch button is tapped. Supersedes v171 (both light blue) and the v170 per-line color */
+body.running.ea #en #cbox{background:#bae6fd;color:#0b1220}
+body.running.ea #en #cbox .ref{color:#1e3a8a}
 </style>
 <main>
   <div id="en"></div>
@@ -3461,10 +3461,10 @@ body.running #en #cbox .bx.arL .ref{color:#1e3a8a}
   function goFull(){try{if(!CLEANVIEW)return;var de=document.documentElement,rq=de.requestFullscreen||de.webkitRequestFullscreen;if(!rq||document.fullscreenElement||document.webkitFullscreenElement)return;if((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone)return;var r=rq.call(de,{navigationUI:'hide'});if(r&&r.catch)r.catch(function(){})}catch(e){}}
   (function(){
     if(!CLEANVIEW)return;
-    var last=Date.now(),revealAt=0,B=document.body;
+    var last=Date.now(),revealAt=0,wakeTap=false,B=document.body;
     function fsOn(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-    ['pointerdown','touchstart'].forEach(function(ev){window.addEventListener(ev,function(){if(B.classList.contains('idle')&&B.classList.contains('running')&&!B.classList.contains('paused'))revealAt=Date.now()},true)}); // v115: a press only; moving a mouse first no longer blocks the click that follows
-    window.addEventListener('click',function(e){if(Date.now()-revealAt>700)return;try{if(e.target&&e.target.closest&&e.target.closest('header,footer')){e.stopPropagation();e.preventDefault()}}catch(x){}},true);
+    ['pointerdown','touchstart'].forEach(function(ev){window.addEventListener(ev,function(){if(B.classList.contains('idle')&&B.classList.contains('running')&&!B.classList.contains('paused')){revealAt=Date.now();wakeTap=true}},true)}); // v115: a press only; moving a mouse first no longer blocks the click that follows
+    window.addEventListener('click',function(e){var wk=wakeTap;wakeTap=false;if(!wk||Date.now()-revealAt>700)return; /* v172: only the tap that brought the buttons back is ignored; a quick second tap on a button now works (before, every tap for 0.7 s was ignored, so Switch, Pause or Stop could look dead) */try{if(e.target&&e.target.closest&&e.target.closest('header,footer')){e.stopPropagation();e.preventDefault()}}catch(x){}},true);
     ['mousemove','pointerdown','touchstart','keydown'].forEach(function(ev){document.addEventListener(ev,function(){last=Date.now();B.classList.remove('idle')},{passive:true})});
     setInterval(function(){
       if(!B.classList.contains('running')){if(!fsOn())B.classList.remove('idle');return}
