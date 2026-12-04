@@ -84,10 +84,10 @@
   function goFull(){try{if(!CLEANVIEW)return;var de=document.documentElement,rq=de.requestFullscreen||de.webkitRequestFullscreen;if(!rq||document.fullscreenElement||document.webkitFullscreenElement)return;if((window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone)return;var r=rq.call(de,{navigationUI:'hide'});if(r&&r.catch)r.catch(function(){})}catch(e){}}
   (function(){
     if(!CLEANVIEW)return;
-    var last=Date.now(),revealAt=0,B=document.body;
+    var last=Date.now(),revealAt=0,wakeTap=false,B=document.body;
     function fsOn(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
-    ['pointerdown','touchstart'].forEach(function(ev){window.addEventListener(ev,function(){if(B.classList.contains('idle')&&B.classList.contains('running')&&!B.classList.contains('paused'))revealAt=Date.now()},true)}); // v115: a press only; moving a mouse first no longer blocks the click that follows
-    window.addEventListener('click',function(e){if(Date.now()-revealAt>700)return;try{if(e.target&&e.target.closest&&e.target.closest('header,footer')){e.stopPropagation();e.preventDefault()}}catch(x){}},true);
+    ['pointerdown','touchstart'].forEach(function(ev){window.addEventListener(ev,function(){if(B.classList.contains('idle')&&B.classList.contains('running')&&!B.classList.contains('paused')){revealAt=Date.now();wakeTap=true}},true)}); // v115: a press only; moving a mouse first no longer blocks the click that follows
+    window.addEventListener('click',function(e){var wk=wakeTap;wakeTap=false;if(!wk||Date.now()-revealAt>700)return; /* v172: only the tap that brought the buttons back is ignored; a quick second tap on a button now works (before, every tap for 0.7 s was ignored, so Switch, Pause or Stop could look dead) */try{if(e.target&&e.target.closest&&e.target.closest('header,footer')){e.stopPropagation();e.preventDefault()}}catch(x){}},true);
     ['mousemove','pointerdown','touchstart','keydown'].forEach(function(ev){document.addEventListener(ev,function(){last=Date.now();B.classList.remove('idle')},{passive:true})});
     setInterval(function(){
       if(!B.classList.contains('running')){if(!fsOn())B.classList.remove('idle');return}
