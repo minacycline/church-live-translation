@@ -252,6 +252,19 @@ async def main():
         UA = [u for u in U if "النهارده يا أحبائي" in u]; UE = [u for u in U if "Today we talk" in u]; UB = [u for u in U if "والمحبة لا تسقط" in u]
         check("switch: words in the other language are never sent as context or as 'what comes next'", len(U) == 3 and len(UA) == len(UE) == len(UB) == 1 and "Today we" not in UA[0] and "النهارده" not in UE[0] and "اليوم نتكلم" not in UB[0] and "Today we talk" not in UB[0], [u[:200] for u in U])
         M.pop("map", None)
+        # v172: the box color tells the page (yellow = English words, light blue = Arabic words), and a faded button answers the second quick tap
+        cx = await b.new_context(viewport={"width": 393, "height": 852}, has_touch=True, is_mobile=True); pg = await cx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
+        await pg.route("**/*workers.dev/**", route); await pg.route("**/api.katameros.app/**", lambda r: r.abort()); await pg.route("**/fonts.g*/**", lambda r: r.abort())
+        await pg.goto(url); await pg.wait_for_timeout(5000)
+        await pg.evaluate("()=>{const H=window.__h;try{document.getElementById('gateScr').style.display='none'}catch(e){}H.dir('ae');H.run(true);H.ui();H.dir('ae');H.DG.ws={__sn:true,readyState:3};H.DG.live=true;document.getElementById('cbox').style.transition='none'}")
+        look = "()=>({ea:document.body.classList.contains('ea'),idle:document.body.classList.contains('idle'),box:getComputedStyle(document.getElementById('cbox')).backgroundColor})"
+        xy = await pg.evaluate("()=>{const r=document.getElementById('dirSw').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
+        c0 = await pg.evaluate(look); await pg.wait_for_timeout(1500); c1 = await pg.evaluate(look)
+        await pg.touchscreen.tap(xy[0], xy[1]); await pg.wait_for_timeout(150); c2 = await pg.evaluate(look)
+        await pg.touchscreen.tap(xy[0], xy[1]); await pg.wait_for_timeout(400); c3 = await pg.evaluate(look)
+        await pg.wait_for_timeout(2800); await pg.touchscreen.tap(xy[0], xy[1]); await pg.wait_for_timeout(400); c4 = await pg.evaluate(look); await cx.close()
+        check("box color: yellow while it writes English, light blue while it writes Arabic, and back", c0["box"] == "rgb(242, 201, 76)" and c3["box"] == "rgb(186, 230, 253)" and c4["box"] == "rgb(242, 201, 76)", [c0, c3, c4])
+        check("faded buttons on a phone: the first tap only brings them back, a quick second tap switches", c1["idle"] and not c2["ea"] and not c2["idle"] and c3["ea"] and not c4["ea"], [c1, c2, c3, c4])
         check("no page errors", not errs, errs[:3]); await b.close()
     srv.shutdown(); print("\n%d failed" % len(FAILS) if FAILS else "\nall passed"); sys.exit(1 if FAILS else 0)
 asyncio.run(main())
