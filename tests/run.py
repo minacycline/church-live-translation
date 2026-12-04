@@ -244,7 +244,7 @@ async def main():
           await sl(2700);const s2=H.sw();await sl(400);H.onFinal('والمحبة لا تسقط أبدا.',[]);await sl(4500);
           return {b0,b1,s1,s2,lines:H.lines().map(l=>({ar:l.ar,en:l.en||'',d:l.dir||'ae'})),st:H.state()}}""")
         await pg.close()
-        check("switch: button shows on the translation screen with where it goes", w["b0"]["show"] and "English → Arabic" in w["b0"]["a"] and "toEA" in w["b0"]["cls"] and "Arabic → English" in w["b1"]["a"] and "toAE" in w["b1"]["cls"], [w["b0"], w["b1"]])
+        check("switch: the button is not on the translation screen (removed in v173)", not w["b0"]["show"] and not w["b1"]["show"], [w["b0"], w["b1"]])
         check("switch: goes to the other direction and back, keeps translating, never left paused", w["s1"]["dir"] == "ea" and w["s2"]["dir"] == "ae" and w["s2"]["n"] == 2 and w["st"] == 1, [w["s1"], w["s2"], w["st"]])
         L = w["lines"]
         check("switch: the half-heard sentence is finished in the old direction, then each language goes its own way", len(L) == 3 and L[0]["d"] == "ae" and L[0]["en"].startswith("Today, my beloved") and L[1]["d"] == "ea" and L[1]["en"] == "اليوم نتكلم عن المحبة." and L[2]["d"] == "ae" and L[2]["en"] == "And love never fails.", L)
@@ -252,19 +252,19 @@ async def main():
         UA = [u for u in U if "النهارده يا أحبائي" in u]; UE = [u for u in U if "Today we talk" in u]; UB = [u for u in U if "والمحبة لا تسقط" in u]
         check("switch: words in the other language are never sent as context or as 'what comes next'", len(U) == 3 and len(UA) == len(UE) == len(UB) == 1 and "Today we" not in UA[0] and "النهارده" not in UE[0] and "اليوم نتكلم" not in UB[0] and "Today we talk" not in UB[0], [u[:200] for u in U])
         M.pop("map", None)
-        # v172: the box color tells the page (yellow = English words, light blue = Arabic words), and a faded button answers the second quick tap
+        # v172/v173: the box color tells the page (yellow = English words, light blue = Arabic words), and a faded button answers the second quick tap
         cx = await b.new_context(viewport={"width": 393, "height": 852}, has_touch=True, is_mobile=True); pg = await cx.new_page(); pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.route("**/*workers.dev/**", route); await pg.route("**/api.katameros.app/**", lambda r: r.abort()); await pg.route("**/fonts.g*/**", lambda r: r.abort())
         await pg.goto(url); await pg.wait_for_timeout(5000)
         await pg.evaluate("()=>{const H=window.__h;try{document.getElementById('gateScr').style.display='none'}catch(e){}H.dir('ae');H.run(true);H.ui();H.dir('ae');H.DG.ws={__sn:true,readyState:3};H.DG.live=true;document.getElementById('cbox').style.transition='none'}")
-        look = "()=>({ea:document.body.classList.contains('ea'),idle:document.body.classList.contains('idle'),box:getComputedStyle(document.getElementById('cbox')).backgroundColor})"
-        xy = await pg.evaluate("()=>{const r=document.getElementById('dirSw').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
-        c0 = await pg.evaluate(look); await pg.wait_for_timeout(1500); c1 = await pg.evaluate(look)
-        await pg.touchscreen.tap(xy[0], xy[1]); await pg.wait_for_timeout(150); c2 = await pg.evaluate(look)
-        await pg.touchscreen.tap(xy[0], xy[1]); await pg.wait_for_timeout(400); c3 = await pg.evaluate(look)
-        await pg.wait_for_timeout(2800); await pg.touchscreen.tap(xy[0], xy[1]); await pg.wait_for_timeout(400); c4 = await pg.evaluate(look); await cx.close()
-        check("box color: yellow while it writes English, light blue while it writes Arabic, and back", c0["box"] == "rgb(242, 201, 76)" and c3["box"] == "rgb(186, 230, 253)" and c4["box"] == "rgb(242, 201, 76)", [c0, c3, c4])
-        check("faded buttons on a phone: the first tap only brings them back, a quick second tap switches", c1["idle"] and not c2["ea"] and not c2["idle"] and c3["ea"] and not c4["ea"], [c1, c2, c3, c4])
+        look = "()=>({st:window.__h.state(),idle:document.body.classList.contains('idle'),sw:getComputedStyle(document.getElementById('dirSw')).display,box:getComputedStyle(document.getElementById('cbox')).backgroundColor})"
+        c0 = await pg.evaluate(look); await pg.evaluate("()=>window.__h.dir('ea')"); c3 = await pg.evaluate(look); await pg.evaluate("()=>window.__h.dir('ae')"); c4 = await pg.evaluate(look)
+        check("box color: yellow while it writes English, light blue while it writes Arabic, and back", c0["box"] == "rgb(242, 201, 76)" and c3["box"] == "rgb(186, 230, 253)" and c4["box"] == "rgb(242, 201, 76)" and c0["sw"] == "none", [c0, c3, c4])
+        xy = await pg.evaluate("()=>{const r=document.getElementById('pause').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}")
+        await pg.wait_for_timeout(5500); t1 = await pg.evaluate(look)
+        await pg.touchscreen.tap(xy[0], xy[1]); await pg.wait_for_timeout(150); t2 = await pg.evaluate(look)
+        await pg.touchscreen.tap(xy[0], xy[1]); await pg.wait_for_timeout(400); t3 = await pg.evaluate(look); await cx.close()
+        check("faded buttons on a phone: the first tap only brings them back, a quick second tap presses Pause", t1["idle"] and t2["st"] == 1 and not t2["idle"] and t3["st"] == 3, [t1, t2, t3])
         check("no page errors", not errs, errs[:3]); await b.close()
     srv.shutdown(); print("\n%d failed" % len(FAILS) if FAILS else "\nall passed"); sys.exit(1 if FAILS else 0)
 asyncio.run(main())

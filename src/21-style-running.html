@@ -56,7 +56,7 @@ body.running #en .interim,body.running #en p.interim.cur{color:#f2c94c}
 body.running #en p .draft{opacity:1}
 /* v170 (test pages only): the button that goes straight to the other direction while translating; it shows where it goes. Green = to English, blue = to Arabic, like the two boxes on the start screen */
 #dirSw{display:none;flex:none;flex-direction:column;align-items:center;gap:1px;font:700 15px/1.15 -apple-system,"Segoe UI",system-ui,sans-serif;padding:7px 16px;border-radius:999px;cursor:pointer;white-space:nowrap}
-body.tst.running:not(.viewing) #dirSw:not([hidden]){display:inline-flex}
+/* v173 (Mina 2026-12-03): the switch button is removed from the translating screen (it caused errors); the direction is chosen on the start screen only. The rule that showed it is gone, so it stays display:none */
 #dirSw span[lang=ar]{font:600 13px/1.2 "Geeza Pro","Noto Naskh Arabic","Segoe UI",Tahoma,sans-serif;opacity:.9}
 #dirSw.toEA{background:#eff6ff;border:2px solid #1d4ed8;color:#1e3a8a}
 #dirSw.toAE{background:#f0fdf4;border:2px solid #16a34a;color:#14532d}
