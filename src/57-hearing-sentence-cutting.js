@@ -1,5 +1,6 @@
   // v110: English said fast used to come out in blocks of 26 words that could cut a word in half ("their l" / "ove for us"). A finished English sentence now goes up as soon as the next one has begun,
   // and a long run with no pause is cut at the end of a sentence when there is one, otherwise between whole words, never inside a word.
+  function eaOpenPending(h){return typeof DIR!=='undefined'&&DIR==='ea'&&/^\W*in the name of the father\b/i.test(h)&&!/\bamen\b/i.test(h)&&h.split(/\s+/).length<20} // v175: the English opening prayer is not cut before its Amen
   function sxCutAt(tk,forced,nf){
     var acc='',best=-1,lastWord=-1,lat=0,let_=0,i,x;
     for(i=0;i<tk.length;i++){x=String(tk[i][0]);lat+=(x.match(/[A-Za-z]/g)||[]).length;let_+=(x.match(/[A-Za-z؀-ۿ]/g)||[]).length}
@@ -9,7 +10,8 @@
       var head=acc.replace(/\s+/g,' ').trim();if(!head)continue;
       lastWord=i;
       if(!/[.!?؟]["')\]]?$/.test(head))continue;
-      if(/(^|\s)(?:St|Fr|Dr|Mr|Mrs|Ms|vs|No|Rev|Jr|Sr|[A-Z])\.$/.test(head)||/\d\.$/.test(head))continue; // "St. George", "3.5": not the end of a sentence
+      if(/(^|\s)(?:St|Fr|Dr|Mr|Mrs|Ms|vs|No|Rev|Jr|Sr|[A-Z])\.$/.test(head)||/\d\.$/.test(head))continue;
+      if(eaOpenPending(head))continue; // "St. George", "3.5": not the end of a sentence
       var words=head.split(' ').length;
       if(english?words>=5:(forced&&words>=7))best=i;
     }
@@ -90,11 +92,17 @@
     var ar=(SX.ar+SX.nfAr).replace(/\s+/g,' ').trim(),en=(SX.en+SX.nfEn).replace(/\s+/g,' ').trim(),fa=SX.ar.replace(/\s+/g,' ').trim();
     if(ar){lastSpeechAt=Date.now();arEl.textContent=cleanAr(ar)}
     var nw=fa?fa.split(' ').length:0;
+    // v175: Mina 2026-12-09: the first caption was slow. The opening prayer ("In the name of the Father ... Amen") is known word for word, so the moment its Amen is heard
+    // it is closed and shown, without waiting for the pause the hearing service needs to end a sentence. Both directions.
+    if(fa&&!end&&!SX.nfAr.trim()&&nw>=4&&SX.openK!==fa){SX.openK=fa;var op=false;
+      try{if(DIR==='ea')op=/^\W*(in the name of the father)\b/i.test(fa)&&/\bamen\W*$/i.test(fa)&&nw<=22;
+        else{var ts=trinitySplit(fa),lw=words(fa).slice(-1)[0]||'';op=!!(ts&&!ts.rest&&/^(ال)?امين$/.test(lw))}}catch(e){op=false}
+      if(op){dbg('STREAM opening prayer shown at its Amen, no wait for the pause');clearTimeout(SX.holdT);SX.heldAt=0;sxClose(fa);if(tailR)render();return}}
     if(fa&&!end&&SX.tk&&SX.tk.length>3){var ci=sxCutAt(SX.tk,nw>=26,SX.nfAr);if(ci>=0&&sxSplit(ci)){if(tailR)render();return}}
     if(fa&&!end&&SX.tk&&SX.tk.length>3&&(nw>=12||(nw>=8&&SX.t0&&Date.now()-SX.t0>4000))){var be=sxBreakEn(SX.tk);if(be>=0){var ne1=SX.noEn;SX.noEn=true;if(sxSplit(be)){dbg('STREAM long English sentence cut at a natural break ('+nw+' words)');if(tailR)render();return}SX.noEn=ne1}}
     // v136: a long Arabic sentence (a prayer joined by commas) no longer waits for its very end: once it has 10 words or has run 6 s, it closes at a comma, so each clause shows in a few seconds
     if(fa&&!end&&SX.tk&&SX.tk.length>3&&(nw>=10||(SX.t0&&Date.now()-SX.t0>6000))){var cc=sxCommaAt(SX.tk);if(cc!==-1){var hd=cc===-2?fa:SX.tk.slice(0,cc+1).map(function(x){return x[0]}).join('').replace(/\s+/g,' ').trim();if(sxLibMid(hd))cc=-1} /* v137: a Bible verse or a fixed prayer is never cut in the middle, or its English would be shown twice */if(cc===-2){SX.noEn=true;dbg('STREAM long sentence closed at a comma ('+nw+' words)');sxClose(fa);if(tailR)render();return}if(cc>=0){var ne0=SX.noEn;SX.noEn=true;if(sxSplit(cc)){dbg('STREAM long sentence cut at a comma');if(tailR)render();return}SX.noEn=ne0}}
-    if(fa&&(end||(nw>=7&&/[.!?؟]\s*$/.test(fa)&&!SX.nfAr.trim())||nw>=26)){ // a finished thought: at his pause, at the end of a sentence, or when it is getting long
+    if(fa&&(end||(nw>=7&&/[.!?؟]\s*$/.test(fa)&&!SX.nfAr.trim()&&!eaOpenPending(fa))||nw>=26)){ // a finished thought: at his pause, at the end of a sentence, or when it is getting long
       // v88: a pause in the middle of a thought must not put a stray piece on the screen ("From."): a piece of one or two words, or one that ends on a joining word, waits up to 3.5 s for the rest
       var dangling=nw<=2||/(^|\s)(من|في|على|إلى|الى|عن|مع|و|أو|ان|أن|إن|اللي|الذي|التي|لكن|بس|يعني|زي|كان|ده|دي|لما|عشان|علشان|حتى|ثم|بعد|قبل)[.،,؟!]*\s*$/.test(fa)||(DIR==='ea'&&/(^|\s)(the|a|an|of|to|in|on|and|or|but|that|which|who|with|for|from|is|are|was|were|be|by|as|at|his|her|our|their|my|your|this|these|because|so|if|when)[.,!?]*\s*$/i.test(fa)); // v163: English joining words too
       clearTimeout(SX.holdT);
