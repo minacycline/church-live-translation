@@ -284,6 +284,7 @@ async def main():
         # v174: Mina 2026-12-09: words were lost while the microphone took 7 to 14 s to open and the screen showed no box
         pg = await page(); x = await pg.evaluate(MICT); await pg.close()
         check("slow microphone: the box is on the screen from Start and says the microphone is opening", x["boxAt0"] is not None and x["boxSlow"].startswith("Opening the microphone") and x["st1"] == 1, x)
+        check("box note stays still while he speaks before the first sentence (no swapping with the dots)", x["boxOpen"].startswith("Listening"), x["boxOpen"])
         check("slow microphone: the log times each step of opening the sound", any("MIC opened by the device in 2." in l for l in x["log1"]) and any("MIC sound system ready" in l for l in x["log1"]) and any("MIC first sound arrived" in l for l in x["log1"]), x["log1"])
         check("after Stop, hiding the page ends the service and lets go of the microphone", x["closing"] and x["stAfterHide"] == 0 and x["stopped"] >= 1, x)
         check("microphone button keeps the microphone open; let go when the page is hidden and opened again when it comes back", x["premic"] and x["callsBtn"] == 1 and x["hidRel"] and x["backOpen"], x)
