@@ -67,4 +67,7 @@ body.running #en p .draft{opacity:1}
 /* v172 (Mina 2026-12-03): the box color tells which page you are on. Arabic to English (English words) = yellow, English to Arabic (Arabic words) = light blue. The color follows the direction, so it changes the moment the switch button is tapped. Supersedes v171 (both light blue) and the v170 per-line color */
 body.running.ea #en #cbox{background:#bae6fd;color:#0b1220}
 body.running.ea #en #cbox .ref{color:#1e3a8a}
+/* v174: the note in the box between Start and the first sentence (both languages, smaller and softer than a caption) */
+body.running #en #cbox .bx .bw{display:flex;flex-direction:column;align-items:center;gap:.35em;font-size:.62em;font-weight:600;line-height:1.3;opacity:.8}
+body.running #en #cbox .bx .bw .bw2{font-size:.8em}
 </style>
