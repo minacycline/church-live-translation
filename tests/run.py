@@ -356,11 +356,11 @@ async def main():
         # v179: the names in today's readings go to the hearing first
         pg = await page()
         rt = await pg.evaluate("""async()=>{const H=window.__h,d=new Date().toISOString().slice(0,10),base=H.terms();
-          localStorage.setItem('autoReading',JSON.stringify({date:d,title:'t',pairs:[['وَكَانَ بَرْنَابَا وَسِيلَا فِي أَنْطَاكِيَةَ، وَبَرْنَابَا كَلَّمَ ٱلْيَهُودَ فِي ٱلسَّبْتِ عَنِ ٱلْكِتَابِ','Barnabas and Silas were in Antioch'],['ثُمَّ جَاءَ بِيلَاطُسُ إِلَى بَرْنَابَا','Then Pilate came to Barnabas']]}));
-          const t=H.terms(),i=x=>t.indexOf(x);return {bar:i('برنابا'),sil:i('سيلا'),pil:i('بيلاطس'),sab:i('السبت'),book:i('الكتاب'),first:t.slice(0,12),ctx:H.ctxLen(),had:base.indexOf('سيلا')}}""")
+          localStorage.setItem('autoReading',JSON.stringify({date:d,title:'t',pairs:[['وَكَانَ بَرْنَابَا وَسِيلَا فِي أَنْطَاكِيَةَ، وَبَرْنَابَا كَلَّمَ ٱلْيَهُودَ فِي ٱلسَّبْتِ عَنِ ٱلْكِتَابِ عَلَى رُتْبَةِ','Barnabas and Silas were in Antioch'],['ثُمَّ جَاءَ بِيلَاطُسُ إِلَى بَرْنَابَا','Then Pilate came to Barnabas']]}));
+          const t=H.terms(),i=x=>t.indexOf(x);return {bar:i('برنابا'),sil:i('سيلا'),pil:i('بيلاطس'),sab:i('السبت'),book:i('الكتاب'),rank:i('رتبة'),first:t.slice(0,12),ctx:H.ctxLen(),had:base.indexOf('سيلا')}}""")
         await pg.close()
         check("today's readings: the names in them lead the hearing word list, most named first", 0 <= rt["bar"] < rt["sil"] < 40 and 0 <= rt["pil"] < 40 and rt["bar"] < rt["pil"], rt)
-        check("today's readings: ordinary words (the Sabbath, the Book) are not pushed to the hearing", rt["sab"] < 0 and rt["book"] < 0, rt)
+        check("today's readings: ordinary words (the Sabbath, the Book, and a word wrongly paired with a name in the list) are not pushed to the hearing", rt["sab"] < 0 and rt["book"] < 0 and rt["rank"] < 0, rt)
         check("today's readings: the word list still fits the hearing service", rt["ctx"] <= 8600, rt["ctx"])
         check("no page errors", not errs, errs[:3]); await b.close()
     srv.shutdown(); print("\n%d failed" % len(FAILS) if FAILS else "\nall passed"); sys.exit(1 if FAILS else 0)
