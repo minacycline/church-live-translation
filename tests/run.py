@@ -3,7 +3,7 @@
 import asyncio, functools, http.server, json, os, re, shutil, sys, tempfile, threading, time
 from playwright.async_api import async_playwright
 PAGE = sys.argv[1] if len(sys.argv) > 1 else "test/index.html"
-EXPORT = ("window.__h={speak:function(){lastSpeechAt=Date.now()},premic:function(){return PREMIC},boxWait:function(){return BOXWAIT},fix:function(t){return applyFixes(fixNames(cleanHeard(t,true)))},terms:function(){return sxStart().context.terms},"
+EXPORT = ("window.__h={early:function(x){return earlyObj(x)},speak:function(){lastSpeechAt=Date.now()},premic:function(){return PREMIC},boxWait:function(){return BOXWAIT},fix:function(t){return applyFixes(fixNames(cleanHeard(t,true)))},terms:function(){return sxStart().context.terms},"
  "ctxLen:function(){return JSON.stringify(sxStart().context).length},sxMessage:function(m){return sxMessage(m,DG.ws)},onFinal:onFinal,"
  "lines:function(){return lines},DG:DG,setSX:function(x){SX=x},dbg:function(){return DBG.slice()},run:function(v){running=v;DBG0=Date.now()},state:function(){return (running?1:0)+(paused?2:0)},low:{tick:lowTick,reset:lowReset},began:function(v){if(v!==undefined)sessionBegan=v;return sessionBegan},cy:{date:copticDate,seasons:churchSeasons,terms:dateTerms,note:dateNote,saints:saintNames,month:monthRepair},safe:function(a,b){return fixSafe(a,b,'')},gloss:function(a){return groqGlossary(a,'')},dir:function(d){applyDir(d,true)},sw:function(){switchDir();return {dir:DIR,n:DIRSW_N,p:paused}},swBtn:function(){var b=document.getElementById('dirSw');return {show:getComputedStyle(b).display!=='none',a:document.getElementById('dirSwA').textContent,cls:b.className}},ui:function(){ui()},cfg:function(){return sxStart()},glossEA:function(t){return glossEA(t)},brk:function(t){return sxBreakEn(t.split(/(?= )/).map(function(w){return [w,0.9]}))},hold:function(t){holdNote(t);var g=document.getElementById('liveTag');return {a:document.getElementById('liveTagA').textContent,b:document.getElementById('liveTagB').textContent,weak:g.classList.contains('weak'),bshow:getComputedStyle(document.getElementById('liveTagB')).display}},sysEA:function(){return SYS_EA},verseEA:function(t){var v=verseEA(t);return v?v.r:''},picked:function(){return {dir:DIR,set:DIRSET,shown:!document.getElementById('dirPick').hidden&&!document.body.classList.contains('dirset'),go:getComputedStyle(document.getElementById('go')).display!=='none',mic:getComputedStyle(document.getElementById('micBtn')).display!=='none',on:document.getElementById('dirEA').className,ea:document.body.classList.contains('ea'),rtl:document.getElementById('en').getAttribute('dir'),tag:document.getElementById('liveTagA').textContent,close:document.getElementById('closingLine').textContent}}};")
 M = {"delay": 0.3, "fail_until": 0, "replies": [], "n": 0, "part": 0}
@@ -11,6 +11,11 @@ FAILS = []
 def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else "  -> " + str(detail)[:300])); sys.stdout.flush()
     if not ok: FAILS.append(name)
+def sse(text, stop=True):
+    ev = lambda o: "event: %s\ndata: %s\n\n" % (o["type"], json.dumps(o))
+    s = ev({"type": "message_start", "message": {"usage": {"input_tokens": 7, "output_tokens": 1}}}) + ev({"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}})
+    for i in range(0, len(text), 7): s += ev({"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": text[i:i + 7]}})
+    return s + ev({"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 9}}) + (ev({"type": "message_stop"}) if stop else "")
 async def route(r):
     q = r.request; H = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*"}
     if q.method == "OPTIONS": return await r.fulfill(status=204, headers=H)
@@ -18,6 +23,7 @@ async def route(r):
         M["n"] += 1
         if time.time() < M["fail_until"]:
             return await r.fulfill(status=529, content_type="application/json", headers=H, body='{"error":{"type":"overloaded_error","message":"Overloaded"}}')
+        if M.get("hang", 0) > 0: M["hang"] -= 1; await asyncio.sleep(9)
         u = json.loads(q.post_data or "{}").get("messages", [{}])[-1].get("content", "")
         M.setdefault("sys", []).append(json.loads(q.post_data or "{}").get("system", "") or json.loads(q.post_data or "{}").get("messages", [{}])[0].get("content", ""))
         if "only PART of a Bible verse" in u: M["part"] += 1
@@ -25,6 +31,8 @@ async def route(r):
         t = next((v for k, v in M.get("map", {}).items() if k in u), None)
         if t is None: t = M["replies"].pop(0) if M["replies"] else "Line %d of the talk, %s." % (M["n"], "with hint" if "rough English" in u else "no hint")
         await asyncio.sleep(M["delay"])
+        if M.get("sse") and json.loads(q.post_data or "{}").get("stream"):
+            M["sse_n"] = M.get("sse_n", 0) + 1; return await r.fulfill(status=200, content_type="text/event-stream", headers=H, body=sse(t[4:] if t.startswith("RAW:") else json.dumps({"new": t})))
         return await r.fulfill(status=200, content_type="application/json", headers=H,
             body=json.dumps({"content": [{"type": "text", "text": t[4:] if t.startswith("RAW:") else json.dumps({"new": t})}], "usage": {"input_tokens": 1, "output_tokens": 1}}))
     if q.url.endswith("/report") and q.method == "POST": M.setdefault("reports", []).append(json.loads(q.post_data or "{}"))
@@ -313,6 +321,38 @@ async def main():
         e = await look(["أيها الأحباء.", "ربنا بيحبنا كلنا ومش عايز حد فينا يضيع أبدا", "والمحبة دي هي اللي بتغير حياتنا كل يوم."],
             ["My beloved.", "God loves us all and does not want any of us to be lost, ever.", "And this love is what changes our lives every day."])
         check("a new sentence after a look-ahead is still shown", len(e) == 3, e)
+        # v178: the answer as a stream, the sentence released before the look back at the previous sentence, and the shorter wait on a request that hangs
+        pg = await page()
+        ev = await pg.evaluate("""()=>{const E=window.__h.early,A='{"new":"He said \\\\"unknown\\\\" things [x].","fixes":[["ا]ب","ج"]],"unknown":["ك"]';
+          return {none1:E('{"new":"Hello'),none2:E('{"new":"Hello there.","fixes":[["a","b"]'),none3:E(A.slice(0,-1)),ok:E(A),ok2:E('Answer:\\n'+A+',"previous":"The line bef'),late:E(A+',"previous":"x"}'),old:E('{"new":"A.","previous":"B.","fixes":[],"unknown":[]')}}""")
+        await pg.close()
+        check("early release: nothing until new, fixes and unknown are complete", ev["none1"] is None and ev["none2"] is None and ev["none3"] is None, ev)
+        check("early release: ready once unknown has closed, brackets and quotes inside the text do not fool it", bool(ev["ok"]) and ev["ok"]["new"] == 'He said "unknown" things [x].' and ev["ok"]["unknown"] == ["ك"] and bool(ev["ok2"]) and bool(ev["late"]), ev)
+        check("early release: never when the previous sentence was written before the fixes (old order)", ev["old"] is None, ev)
+        P2 = ["ربنا بيحبنا كلنا ومش عايز حد فينا يضيع.", "والمحبة دي هي اللي بتغير حياتنا كل يوم."]
+        M.update(sse=True, sse_n=0); e = await pieces(P2, ["God loves us all and does not want any of us lost.", 'RAW:{"new":"And this love is what changes our lives every day.","fixes":[],"unknown":[],"previous":"God loves us all and does not want any of us to be lost."}'])
+        check("a streamed answer is read: the sentence is shown and the previous one is revised", M.get("sse_n") == 1 and e == ["God loves us all and does not want any of us to be lost.", "And this love is what changes our lives every day."], [M.get("sse_n"), e])
+        M.update(sse=False); e = await pieces(P2, ["God loves us all and does not want any of us lost.", 'RAW:{"new":"And this love is what changes our lives every day.","fixes":[],"unknown":[],"previous":"God loves us all and does not want any of us to be lost."}'])
+        check("a server that does not stream still works the old way", e == ["God loves us all and does not want any of us to be lost.", "And this love is what changes our lives every day."], e)
+        EARLY = r"""async(cut)=>{const H=window.__h,w=ms=>new Promise(r=>setTimeout(r,ms));H.run(true);H.setSX({ar:'',en:'',nfAr:'',nfEn:'',at:0,shown:0});
+          const f0=window.fetch.bind(window),enc=new TextEncoder(),ev=o=>enc.encode('event: '+o.type+'\ndata: '+JSON.stringify(o)+'\n\n'),d=t=>ev({type:'content_block_delta',index:0,delta:{type:'text_delta',text:t}});
+          window.fetch=(u,o)=>{let b={};try{b=JSON.parse(o&&o.body||'{}')}catch(e){}if(!/workers\.dev\/\?d=/.test(String(u))||!b.stream)return f0(u,o);
+            return Promise.resolve(new Response(new ReadableStream({async start(c){c.enqueue(ev({type:'message_start',message:{usage:{input_tokens:5}}}));await w(300);
+              c.enqueue(d('{"new":"And this love is what '));await w(100);c.enqueue(d('changes our lives every day.","fixes":[],"unkn'));await w(100);c.enqueue(d('own":[]'));await w(3000);
+              if(cut){c.error(new Error('line dropped'));return}
+              c.enqueue(d(',"previous":"God loves us all and does not want any of us to be lost."}'));c.enqueue(ev({type:'message_delta',usage:{output_tokens:40}}));c.enqueue(ev({type:'message_stop'}));c.close()}}),{status:200,headers:{'content-type':'text/event-stream'}}))};
+          H.onFinal('ربنا بيحبنا كلنا ومش عايز حد فينا يضيع.',[]);await w(1600);const t0=Date.now();H.onFinal('والمحبة دي هي اللي بتغير حياتنا كل يوم.',[]);
+          let at=null;for(let i=0;i<60&&at===null;i++){await w(50);const L=H.lines();if(L[1]&&L[1].en)at=Date.now()-t0}
+          const mid=H.lines().map(l=>l.en||'');await w(4500);return {at:at,mid:mid,end:H.lines().map(l=>l.en||''),log:H.dbg().filter(l=>/EARLY|not translated|hiccup/.test(l))}}"""
+        M.update(delay=0.3, fail_until=0, replies=["God loves us all and does not want any of us lost."], n=0); pg = await page(); o = await pg.evaluate(EARLY, False); await pg.close()
+        check("the sentence is on its way to the screen before the rest of the answer has arrived", o["at"] is not None and o["at"] < 1500 and o["mid"][1] == "And this love is what changes our lives every day." and o["mid"][0].endswith("lost."), o)
+        check("the look back at the previous sentence is applied when it arrives, and the time won is logged", o["end"][0] == "God loves us all and does not want any of us to be lost." and any("EARLY saved" in l for l in o["log"]), o)
+        M.update(delay=0.3, fail_until=0, replies=["God loves us all and does not want any of us lost."], n=0); pg = await page(); o = await pg.evaluate(EARLY, True); await pg.close()
+        check("an answer cut off after the sentence was complete keeps the sentence and asks nothing twice", o["at"] is not None and len(o["end"]) == 2 and o["end"][1] == "And this love is what changes our lives every day." and not any("not translated" in l or "hiccup" in l for l in o["log"]) and M["n"] == 1, [o, M["n"]])
+        HANG = r"""async()=>{const H=window.__h,w=ms=>new Promise(r=>setTimeout(r,ms));H.run(true);H.setSX({ar:'',en:'',nfAr:'',nfEn:'',at:0,shown:0});const t0=Date.now();H.onFinal('ربنا بيحبنا كلنا ومش عايز حد فينا يضيع.',[]);
+          let at=null;for(let i=0;i<150&&at===null;i++){await w(100);const L=H.lines();if(L[0]&&L[0].en)at=Date.now()-t0}return {at:at,log:H.dbg().filter(l=>/hiccup/.test(l)).length}}"""
+        M.update(delay=0.3, fail_until=0, replies=[], n=0, hang=1); pg = await page(); o = await pg.evaluate(HANG); await pg.close(); M["hang"] = 0
+        check("a translation request that hangs is given up after 6 s and the sentence still arrives (under 11 s; it was over 17 s)", o["at"] is not None and 6000 <= o["at"] < 11000 and o["log"] == 1, o)
         check("no page errors", not errs, errs[:3]); await b.close()
     srv.shutdown(); print("\n%d failed" % len(FAILS) if FAILS else "\nall passed"); sys.exit(1 if FAILS else 0)
 asyncio.run(main())
