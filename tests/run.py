@@ -3,7 +3,7 @@
 import asyncio, functools, http.server, json, os, re, shutil, sys, tempfile, threading, time
 from playwright.async_api import async_playwright
 PAGE = sys.argv[1] if len(sys.argv) > 1 else "test/index.html"
-EXPORT = ("window.__h={premic:function(){return PREMIC},boxWait:function(){return BOXWAIT},fix:function(t){return applyFixes(fixNames(cleanHeard(t,true)))},terms:function(){return sxStart().context.terms},"
+EXPORT = ("window.__h={speak:function(){lastSpeechAt=Date.now()},premic:function(){return PREMIC},boxWait:function(){return BOXWAIT},fix:function(t){return applyFixes(fixNames(cleanHeard(t,true)))},terms:function(){return sxStart().context.terms},"
  "ctxLen:function(){return JSON.stringify(sxStart().context).length},sxMessage:function(m){return sxMessage(m,DG.ws)},onFinal:onFinal,"
  "lines:function(){return lines},DG:DG,setSX:function(x){SX=x},dbg:function(){return DBG.slice()},run:function(v){running=v;DBG0=Date.now()},state:function(){return (running?1:0)+(paused?2:0)},low:{tick:lowTick,reset:lowReset},began:function(v){if(v!==undefined)sessionBegan=v;return sessionBegan},cy:{date:copticDate,seasons:churchSeasons,terms:dateTerms,note:dateNote,saints:saintNames,month:monthRepair},safe:function(a,b){return fixSafe(a,b,'')},gloss:function(a){return groqGlossary(a,'')},dir:function(d){applyDir(d,true)},sw:function(){switchDir();return {dir:DIR,n:DIRSW_N,p:paused}},swBtn:function(){var b=document.getElementById('dirSw');return {show:getComputedStyle(b).display!=='none',a:document.getElementById('dirSwA').textContent,cls:b.className}},ui:function(){ui()},cfg:function(){return sxStart()},glossEA:function(t){return glossEA(t)},brk:function(t){return sxBreakEn(t.split(/(?= )/).map(function(w){return [w,0.9]}))},hold:function(t){holdNote(t);var g=document.getElementById('liveTag');return {a:document.getElementById('liveTagA').textContent,b:document.getElementById('liveTagB').textContent,weak:g.classList.contains('weak'),bshow:getComputedStyle(document.getElementById('liveTagB')).display}},sysEA:function(){return SYS_EA},verseEA:function(t){var v=verseEA(t);return v?v.r:''},picked:function(){return {dir:DIR,set:DIRSET,shown:!document.getElementById('dirPick').hidden&&!document.body.classList.contains('dirset'),go:getComputedStyle(document.getElementById('go')).display!=='none',mic:getComputedStyle(document.getElementById('micBtn')).display!=='none',on:document.getElementById('dirEA').className,ea:document.body.classList.contains('ea'),rtl:document.getElementById('en').getAttribute('dir'),tag:document.getElementById('liveTagA').textContent,close:document.getElementById('closingLine').textContent}}};")
 M = {"delay": 0.3, "fail_until": 0, "replies": [], "n": 0, "part": 0}
@@ -288,6 +288,29 @@ async def main():
         check("after Stop, hiding the page ends the service and lets go of the microphone", x["closing"] and x["stAfterHide"] == 0 and x["stopped"] >= 1, x)
         check("microphone button keeps the microphone open; let go when the page is hidden and opened again when it comes back", x["premic"] and x["callsBtn"] == 1 and x["hidRel"] and x["backOpen"], x)
         check("Start after the microphone button listens at once, no second opening, box says Listening (Arabic first for English to Arabic)", x["callsStart"] == 0 and x["st2"] == 1 and x["boxFast"].startswith("جارٍ الاستماع") and any("MIC already open" in l for l in x["log2"]) and not x["premicAfter"], x)
+        # v175: the opening prayer is shown at its Amen (no wait for the pause); English to Arabic fixed prayers; a look-ahead line is not shown twice
+        r = await stream("x", ar="بسم الآب والابن والروح القدس الإله الواحد آمين", en="", gap=200, tail=1500); L = r["lines"]
+        check("opening prayer shown at its Amen without waiting for the pause", len(L) == 1 and L[0]["fx"] == 1 and L[0]["en"].startswith("In the name of the Father"), L)
+        M.update(n=0, replies=[], delay=0.3); pg = await page()
+        o = await pg.evaluate("""async()=>{const H=window.__h,w=ms=>new Promise(r=>setTimeout(r,ms));H.dir('ea');H.run(true);H.DG.ws={__sn:true};H.DG.live=true;H.setSX({ar:'',en:'',nfAr:'',nfEn:'',at:0,shown:0});
+          const ws='In the name of the Father, and the Son, and the Holy Spirit, one God. Amen.'.split(' ');let i=0;for(const x of ws){H.sxMessage({tokens:[{text:(i?' ':'')+x,is_final:true,confidence:0.9}]});i++;await w(150)}
+          await w(1500);return H.lines().map(l=>({en:l.en||'',fx:l.fixed?1:0}))}""")
+        await pg.close(); n_open = M["n"]
+        check("English to Arabic: opening prayer shown in its fixed Arabic at its Amen, no translator", len(o) == 1 and o[0]["fx"] == 1 and o[0]["en"] == "بسم الآب والابن والروح القدس، الإله الواحد، آمين." and n_open == 0, [o, n_open])
+        e = await pea(["Lord have mercy, Lord have mercy, Lord have mercy."]); n_l = M["n"]
+        check("English to Arabic: a set prayer is shown in its fixed Arabic, no translator", len(e) == 1 and (e[0].count("ارحم") + e[0].count("إرحم")) == 3 and n_l == 0, [e, n_l])
+        e = await pea(["Lord have mercy on all of us today, my beloved."], ["يا رب ارحمنا جميعًا اليوم يا أحبائي."]); n_l2 = M["n"]
+        check("English to Arabic: a sermon sentence that only sounds like a prayer still goes to the translator", e == ["يا رب ارحمنا جميعًا اليوم يا أحبائي."] and n_l2 == 1, [e, n_l2])
+        LOOK = r"""async(p)=>{const H=window.__h,w=ms=>new Promise(r=>setTimeout(r,ms));H.run(true);H.setSX({ar:'',en:'',nfAr:'',nfEn:'',at:0,shown:0});const k=setInterval(()=>H.speak(),200);
+          for(const x of p){H.onFinal(x,[]);await w(1600)}clearInterval(k);await w(5000);return H.lines().map(l=>l.en||'')}"""
+        async def look(p, replies):
+            M.update(delay=0.3, fail_until=0, replies=[], n=0, map={"NEW sentence to correct and translate:\n" + a[:12]: t for a, t in zip(p, replies)}); pg = await page(); r = await pg.evaluate(LOOK, p); await pg.close(); M.pop("map", None); return r
+        e = await look(["أيها الأحباء.", "لكن ربنا علمنا إزاي نكون بسطاء إزاي يتكلم مع الأشرار وإزاي يتكلم مع هيرودس ومع بيلاطس", "كان شجاع وإزاي يتكلم عن يعني مواضيع كثيرة."],
+            ["My beloved.", "But the Lord taught us how to be simple, how He spoke with the wicked, and how He spoke with Herod and with Pilate, and how He was bold and spoke about many topics.", "He was bold, and how He spoke about, you know, many topics."])
+        check("a sentence already written into the line before (look-ahead) is not shown again", len(e) == 2 and e[1].endswith("many topics."), e)
+        e = await look(["أيها الأحباء.", "ربنا بيحبنا كلنا ومش عايز حد فينا يضيع أبدا", "والمحبة دي هي اللي بتغير حياتنا كل يوم."],
+            ["My beloved.", "God loves us all and does not want any of us to be lost, ever.", "And this love is what changes our lives every day."])
+        check("a new sentence after a look-ahead is still shown", len(e) == 3, e)
         check("no page errors", not errs, errs[:3]); await b.close()
     srv.shutdown(); print("\n%d failed" % len(FAILS) if FAILS else "\nall passed"); sys.exit(1 if FAILS else 0)
 asyncio.run(main())
