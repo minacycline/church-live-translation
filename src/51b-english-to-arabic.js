@@ -50,6 +50,7 @@
     var terms=[],seen={},add=function(t){t=String(t||'').replace(/^the\s+/i,'').replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim();var k=t.toLowerCase();if(t.length<3||t.length>60||!/[A-Za-z]/.test(t)||/[؀-ۿ]/.test(t)||seen[k])return;seen[k]=1;terms.push(t)};
     add('In the name of the Father, the Son and the Holy Spirit, one God, Amen');
     try{var c=copticDate(),k=('0'+c.m).slice(-2)+'-'+('0'+c.d).slice(-2);((window.SYNAXARIUM_EN||{})[k]||[]).forEach(function(s){(String(s).match(/\b(?:St\.?|Saint|Pope|Anba|Abba|Abba)\s*[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?/g)||[]).forEach(function(n){add(n.replace(/^St\.?\s*/,'St. '))})})}catch(e){}
+    try{readingTerms().forEach(function(a){add((window.BIBLE_NAMES||{})[a])})}catch(e){} // v179: the names in today's readings, in English
     try{COPTIC_MONTHS.forEach(add)}catch(e){}
     ['Synaxarium','Agpeya','Psalmody','Tasbeha','Theotokos','Pascha','Pentecost','Divine Liturgy','Eucharist','Holy Communion','Abouna','Anba','Coptic Orthodox','Kyrie eleison','Alleluia','Doxology','Katameros','Pauline Epistle','Catholic Epistle','Acts of the Apostles','Gospel','Psalm','Nayrouz','Kiahk','Jonah\'s Fast','Great Lent','Apostles\' Fast','Nativity Fast'].forEach(add);
     try{BIBLE_NAMES.forEach(function(t){add(t[1])})}catch(e){}

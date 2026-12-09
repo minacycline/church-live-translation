@@ -1,5 +1,20 @@
   // ---- today's readings from the Coptic lectionary (api.katameros.app, free, MIT) ----
   function autoReadingPairs(){try{var o=JSON.parse(S.get('autoReading','{}'));return o.date===today()&&o.pairs?o.pairs:[]}catch(e){return []}}
+  // v179: the Bible names in TODAY's readings (the verses loaded above), most often named first, so the hearing expects the names he is most likely to say today.
+  // Only names from the app's Bible name list are used; words that are also ordinary Arabic (the Sabbath, the Book, a well) are left out so the hearing is not pushed toward them.
+  var RT={k:'',v:[]},RT_SKIP={'الاجتماع':1,'السبت':1,'الهاوية':1,'الكتاب':1,'الكتب':1,'القلعة':1,'المعونة':1,'العربة':1,'الياء':1,'التوأم':1,'النذير':1,'الثريا':1,'السعاة':1,'التميم':1,'اليهود':1},RT_SHORT={'حنة':1,'يسى':1,'غزة':1,'عدن':1,'جوج':1,'حجي':1,'آسا':1};
+  // a name is used only when its Arabic letters sound like its English spelling (سمعان / Simon). The name list was built by machine and holds some ordinary words paired with a name they only stood next to (رتبة / Melchizedek); those fail this check.
+  function rtKey(a){return String(a).replace(/^\u0627\u0644/,'').replace(/\u0628/g,'b').replace(/[\u062A\u0637\u062B]/g,'t').replace(/[\u062C\u063A]/g,'g').replace(/[\u062F\u0636\u0630]/g,'d').replace(/[\u0632\u0633\u0635\u0634\u0638]/g,'s').replace(/\u0631/g,'r').replace(/\u0644/g,'l').replace(/\u0645/g,'m').replace(/\u0646/g,'n').replace(/[\u0643\u0642\u062E]/g,'k').replace(/\u0641/g,'f').replace(/[^a-z]/g,'')}
+  function rtLev(x,y){var n=x.length,m=y.length,p=[],i,j;for(j=0;j<=m;j++)p[j]=j;for(i=1;i<=n;i++){var q=[i];for(j=1;j<=m;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(x.charAt(i-1)===y.charAt(j-1)?0:1));p=q}return p[m]}
+  function rtLike(a,e){var x=rtKey(a),E=String(e).toLowerCase().replace(/^the\s+/,'').replace(/ph/g,'f').replace(/sh/g,'s').replace(/ch/g,'k').replace(/th/g,'t').replace(/[cqx]/g,'k').replace(/z/g,'s');if(!x)return false;
+    return ['b','f'].some(function(P){var y=E.replace(/p/g,P).replace(/[^bdfgklmnrst]/g,''),M=Math.max(x.length,y.length);if(!y)return false;var d=rtLev(x,y);return 1-d/M>=0.6||(d<=1&&M>=2&&M<=3)})}
+  function readingTerms(){
+    try{var P=autoReadingPairs(),key=today()+'|'+P.length;if(RT.k===key)return RT.v;var N=window.BIBLE_NAMES||{},cnt={};
+      P.forEach(function(p){String(p[0]||'').replace(/\u0671/g,'\u0627').replace(/[\u064B-\u0652\u0640\u0670]/g,'').split(/[^\u0621-\u064A]+/).forEach(function(w){
+        var k=N[w]?w:(w.length>4&&/^[وفبلك]/.test(w)&&N[w.slice(1)]?w.slice(1):'');if(!k||RT_SKIP[k]||(k.length<4&&!RT_SHORT[k])||!rtLike(k,N[k]))return;cnt[k]=(cnt[k]||0)+1})});
+      var v=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]||(a<b?-1:1)}).slice(0,16);RT={k:key,v:v};
+      if(v.length)dbg('READINGS names today for the hearing: '+v.join(' '));return v}catch(e){return []}
+  }
   function verseMap(day){
     var m={};(day.sections||[]).forEach(function(sec){(sec.subSections||[]).forEach(function(ss){(ss.readings||[]).forEach(function(r){(r.passages||[]).forEach(function(p){(p.verses||[]).forEach(function(v){m[sec.id+'/'+ss.id+'/'+r.id+'/'+p.bookId+'/'+p.chapter+'/'+v.number]=(v.text||'').trim()})})})})});
     return m;

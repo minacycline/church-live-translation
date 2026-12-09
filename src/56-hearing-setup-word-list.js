@@ -30,6 +30,7 @@
     BIBLE_NAMES.forEach(function(t){if(terms.indexOf(t[0])<0)terms.push(t[0])});
     terms.slice().forEach(function(t){var m=/^(?:القديس|القديسة|الأنبا|البابا|الشهيد|الشهيدة)\s+([^\s]{4,})/.exec(t);if(m&&terms.indexOf(m[1])<0)terms.push(m[1])}); // v137: the name on its own (أثناسيوس), not only inside a title
     LITURGY_TERMS.forEach(function(t){if(terms.indexOf(t)<0)terms.unshift(t)}); // v136: standard prayer phrases, so the hearing expects them
+    try{readingTerms().slice().reverse().forEach(function(t){var i=terms.indexOf(t);if(i>=0)terms.splice(i,1);terms.unshift(t)})}catch(e){} // v179: the names in today's readings, ahead of the general names
     try{dateTerms().slice().reverse().forEach(function(t){var i=terms.indexOf(t);if(i>=0)terms.splice(i,1);terms.unshift(t)})}catch(e){} // v157: today's Coptic month, the season's words and the day's saints, ahead of the general names
     terms.unshift('بسم الآب والابن والروح القدس الإله الواحد آمين','الآب','الابن'); // v118: the opening prayer, so بسم الآب is not heard as بسم الله
     if(mixed&&SXCUT<1)EN_MIX.forEach(function(t){terms.push(t)}); // v87: English words Egyptian speakers mix into Arabic, so the hearing writes them in English letters
