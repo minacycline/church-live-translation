@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v174">
+<meta name="build" content="v175">
 <base href="../../">
 <meta name="view" content="admin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2020,6 +2020,10 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
     for(var k=Math.min(A.length,B.length,30);k>=4;k--){var ok=true;for(var i=0;i<k;i++){if(A[A.length-k+i]!==B[i]){ok=false;break}}if(ok)return k}
     return 0;
   }
+  // v175: true when a sentence (ar, its English en) was the look-ahead of the line before (pv) and nearly all its words are already at the end of that line's English (pe)
+  function lookRepeat(pv,ar,en,pe){if(!pv||!pv.after||!pe||!en||wordsIn(ar,pv.after,true)<0.5||(pv.ar&&wordsIn(ar,pv.ar,true)>=0.5))return false; /* he really said it twice: keep it */
+    var cw=function(t){return String(t||'').toLowerCase().replace(/[^a-z0-9' ]+/g,' ').split(' ').filter(function(w){return w&&!/^(the|a|an|and|or|but|so|of|to|in|on|at|for|with|he|she|it|they|we|you|i|him|his|her|them|our|your|my|me|us|is|was|are|were|be|been|how|that|this|about|know|mean|like|uh|um|just|then|there|what|who|which|will|would|do|did|has|have|had|from|by|as|also|all)$/.test(w)})};
+    var N=cw(en),P=cw(pe).slice(-(N.length+8));return N.length>=2&&N.length<=14&&wordsIn(N.join(' '),P.join(' '))>0.85}
   function enTidy(s){s=String(s||'').replace(/^[\s,;:.\u2014\u2013-]+/,'').trim();return s?s.charAt(0).toUpperCase()+s.slice(1):s} // v126
   function onFinal(ar,alts){
     if(!ar.trim())return;
@@ -2046,7 +2050,8 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
         var once=function(){if(Date.now()-item.t0>45000){var se=new Error('more than 45 s old after an outage or a slow translator');se.stale=true;return Promise.reject(se)} /* v138: the screen never falls further behind than this */var nAr=ar.split(/\s+/).length,late=item.sx!==undefined&&(item.sx||'').split(/\s+/).length<nAr*0.5;
           return (S.get('think','ahead')==='ahead'&&item.after===undefined?waitAhead(item):Promise.resolve(item.after||'')).then(function(a){item.after=a||'';return late&&!a?new Promise(function(x){setTimeout(x,400)}):null}).then(function(){if(item.sx)dbg('SX hint: '+item.sx.slice(0,90));if(item.after)dbg('AHEAD '+item.after.slice(0,70));return groq(ar,alts,prevItem,item,Date.now()+15000)})};
         var tryN=0,again=function(e){if(!running||e.stale||e.kind==='credit'||e.kind==='key'||/stopped|no translator/.test(e.message))throw e;tryN++;if(tryN>6||Date.now()-item.t0>30000)throw e;dbg('TRANSLATE hiccup ('+e.message+'), trying the same sentence again (try '+(tryN+1)+')');if(tryN===2)serviceDown('claudenet',navigator.onLine===false?'TRANSLATION PAUSED: no internet on this device.':'TRANSLATION PAUSED: Claude is not answering. Sentences are kept and shown when it returns.');return new Promise(function(x){setTimeout(x,Math.min(2500*tryN,6000))}).then(once).catch(again)};return once().catch(again); /* v138: a short outage no longer loses sentences: the sentence keeps trying for up to 30 s and the ones behind it wait their turn, in order */
-      }).then(function(en){dbg('TRANSLATED '+((Date.now()-item.t0)/1000).toFixed(1)+'s'+spk(item)+' ['+(lastModel||'?')+']: '+(en||'').slice(0,70));if(en&&AR.test(en)){var enL=en.replace(/[\u0600-\u06FF]+/g,' ').replace(/\s+([.,!?;:])/g,'$1').replace(/\s+/g,' ').trim();if((enL.match(/[A-Za-z]{2,}/g)||[]).length>=3){dbg('TRANSLATED: Arabic letters taken out of the English');en=enL}} /* v134 */if(!en||!en.trim()||/^\s*(""|\[.*\])\s*$/.test(en)||AR.test(en)||/^\(?\s*(no (speech|words|priest|speaker)[a-z ]{0,20}|silence|nothing( to translate)?|empty( string)?)\s*[.)]*\s*$/i.test(en)){var i=lines.indexOf(item);if(i>-1)lines.splice(i,1);render();dbg('SENTENCE dropped: the translator returned nothing usable for it');try{MISSED.push({ar:String(ar).slice(0,4000),why:'the translator returned nothing usable'})}catch(x){}return}var ix=lines.indexOf(item),pv=ix>0?lines[ix-1]:prevItem,nx=ix>=0?lines[ix+1]:null,pe=pv&&pv.en?pv.en.trim():'';if(pe.split(/\s+/).length>=5&&en.indexOf(pe)===0&&en.length>pe.length+3){en=enTidy(en.slice(pe.length));dbg('TRANSLATED: dropped a repeat of the previous sentence')}else if(pv&&pv.ar&&wordsIn(ar,pv.ar,true)<0.5){var ovK=endStartOverlap(pe,en);if(ovK>=4){var enR=enTidy(en.split(/\s+/).slice(ovK).join(' '));dbg('TRANSLATED: dropped '+ovK+' words already shown at the end of the line before');if(!enR||enR.split(/\s+/).length<2){var iR=lines.indexOf(item);if(iR>-1)lines.splice(iR,1);render();return}en=enR}} /* v137 */ /* v126: a short line like a name is said again on purpose, so it is kept */var enB=en.replace(/\s*\((?![^)]*\d)[A-Za-z][A-Za-z' -]{0,30}\)/g,'');if(enB!==en){dbg('TRANSLATED: removed a bracketed alternative');en=enB} // v118
+      }).then(function(en){dbg('TRANSLATED '+((Date.now()-item.t0)/1000).toFixed(1)+'s'+spk(item)+' ['+(lastModel||'?')+']: '+(en||'').slice(0,70));if(en&&AR.test(en)){var enL=en.replace(/[\u0600-\u06FF]+/g,' ').replace(/\s+([.,!?;:])/g,'$1').replace(/\s+/g,' ').trim();if((enL.match(/[A-Za-z]{2,}/g)||[]).length>=3){dbg('TRANSLATED: Arabic letters taken out of the English');en=enL}} /* v134 */if(!en||!en.trim()||/^\s*(""|\[.*\])\s*$/.test(en)||AR.test(en)||/^\(?\s*(no (speech|words|priest|speaker)[a-z ]{0,20}|silence|nothing( to translate)?|empty( string)?)\s*[.)]*\s*$/i.test(en)){var i=lines.indexOf(item);if(i>-1)lines.splice(i,1);render();dbg('SENTENCE dropped: the translator returned nothing usable for it');try{MISSED.push({ar:String(ar).slice(0,4000),why:'the translator returned nothing usable'})}catch(x){}return}var ix=lines.indexOf(item),pv=ix>0?lines[ix-1]:prevItem,nx=ix>=0?lines[ix+1]:null,pe=pv&&pv.en?pv.en.trim():'';if(pe.split(/\s+/).length>=5&&en.indexOf(pe)===0&&en.length>pe.length+3){en=enTidy(en.slice(pe.length));dbg('TRANSLATED: dropped a repeat of the previous sentence')}else if(pv&&pv.ar&&wordsIn(ar,pv.ar,true)<0.5){var ovK=endStartOverlap(pe,en);if(ovK>=4){var enR=enTidy(en.split(/\s+/).slice(ovK).join(' '));dbg('TRANSLATED: dropped '+ovK+' words already shown at the end of the line before');if(!enR||enR.split(/\s+/).length<2){var iR=lines.indexOf(item);if(iR>-1)lines.splice(iR,1);render();return}en=enR}} /* v137 */ /* v175: Sermon Debug 2026-11-22 line 81: the words he said next (the look-ahead) were already written into the line before, in other words, and then shown again as their own line */try{if(lookRepeat(pv,ar,en,pe)){var iD=lines.indexOf(item);if(iD>-1)lines.splice(iD,1);dbg('TRANSLATED: not shown, the line before already ends with it (it was the look-ahead): '+en.slice(0,60));render();return}
+        if(nx&&nx.en&&!nx.fixed&&lookRepeat({after:item.after},nx.ar,nx.en,en)){var iN=lines.indexOf(nx);if(iN>-1)lines.splice(iN,1);dbg('TRANSLATED: the next line was taken off, this line already ends with it (it was the look-ahead): '+String(nx.en).slice(0,60))}}catch(xD){} /* v126: a short line like a name is said again on purpose, so it is kept */var enB=en.replace(/\s*\((?![^)]*\d)[A-Za-z][A-Za-z' -]{0,30}\)/g,'');if(enB!==en){dbg('TRANSLATED: removed a bracketed alternative');en=enB} // v118
         if(nx&&nx.en&&!nx.q&&en.trim().split(/\s+/).length>=5&&nx.en.indexOf(en.trim())===0&&nx.en.length>en.length+3){nx.en=enTidy(nx.en.slice(en.trim().length));dbg('TRANSLATED: dropped a repeat from the next sentence')} // the two can finish in either order
         item.en=en;item.ai=true;item.t1=Date.now();render();if(++memoCount%8===0)updateMemo()})
       .catch(function(e){var i=lines.indexOf(item);if(i>-1)lines.splice(i,1);render();
@@ -2074,7 +2079,7 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   // ---- v163/v164: English to Arabic (TEST LINK ONLY until Mina says publish) ----
   // The first screen asks which way to translate. Arabic to English is the app as it always was, untouched.
   // English to Arabic hears English (Soniox, English hint, no Soniox translation) and Claude writes formal Arabic (فصحى), shown right to left.
-  // Step 1 of 2: no fixed prayers or Bible verses yet in this direction (step 2).
+  // Step 1 of 2: no fixed prayers or Bible verses yet in this direction (step 2). v169 added Bible verses as a wording guide, v175 the fixed prayers (litEA).
   var DIR='ae',DIRSET=false;
   var EA_TXT={tagA:'ترجمة فورية',tagB:'الترجمة فورية، لذا قد لا تكون بعض الكلمات دقيقة. شكرًا لصبركم.',tip:'أفضل دقة عندما يكون المتحدث قريبًا من الميكروفون.',low:'المتحدث بعيد عن الميكروفون. قد لا تُسمع بعض الكلمات.',close:'المجد لله إلى الأبد، آمين!',change:'إنجليزي ← عربي · تغيير'};
   var AE_TXT={tagA:'Live Translation',tagB:'Translated live, so a few words may be off. Thank you for your patience.',tip:'Best accuracy when the speaker is close to the microphone.',low:'Speaker is far from the microphone. Some words may be missed.',close:'Glory be to God Forever, Amen!',change:'Arabic → English · Change'};
@@ -2088,7 +2093,7 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
     try{MIC_TIP=T.tip;MIC_LOW=T.low;var bn=$('betaNote');$('betaNoteB').textContent=bn&&bn.classList.contains('low')?T.low:T.tip}catch(e){}
     try{$('closingLine').textContent=T.close;$('closingLine').setAttribute('dir',ea?'rtl':'ltr')}catch(e){}
     try{$('dirPick').classList.add('picked');$('dirAE').className='dpBtn '+(ea?'off':'on');$('dirEA').className='dpBtn '+(ea?'on':'off');document.body.classList.add('dirset')}catch(e){} // v164: the choice stays on the same screen, the chosen box grows and the other greys out
-    if(ea)setTimeout(function(){try{enIndex()}catch(e){}},400); // v168: the English verse index is built before Start, not on the first sentence
+    if(ea)setTimeout(function(){try{enIndex()}catch(e){}try{litIndex()}catch(e){}},400); // v168: the English verse index is built before Start, not on the first sentence
     if(!quiet)dbg('DIRECTION chosen: '+(ea?'English to Arabic':'Arabic to English'));
     try{dirSwLabel()}catch(e){}
     try{render()}catch(e){}
@@ -2159,10 +2164,28 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
       var best=null,bs=0;Object.keys(hits).sort(function(a,b){return hits[b]-hits[a]}).slice(0,30).forEach(function(id){var v=X.e[id],set={},tot=0,got=0;v.w.forEach(function(x){set[x]=1});A.forEach(function(x){var f=X.idf(x);tot+=f;if(set[x])got+=f});var c=tot?got/tot:0,cov=v.w.filter(function(x){return A.indexOf(x)>=0}).length/v.w.length;if(c>=0.7&&cov>=0.5&&c+cov>bs){bs=c+cov;best=v}});
       return best}catch(e){return null}
   }
+  // v175 (English to Arabic, step 2): fixed prayers. The opening prayer and the church's set prayers and responses (the liturgy book in liturgy.js, the same one
+  // Arabic to English uses) are shown in their fixed Arabic wording at once, with no translator and no wait. A close but not exact match goes to the translator
+  // as a wording guide only, the same way a Bible verse does. Counting is word by word (Lord have mercy said three times matches the line with it three times).
+  var LITX=null,EA_OPEN_AR='بسم الآب والابن والروح القدس، الإله الواحد، آمين.',EA_OPEN_AR2='بسم الآب والابن والروح القدس، آمين.';
+  function eaOpening(src){var t=String(src||'').trim();if(!/^\W*in the name of the father\b/i.test(t)||!/\bson\b/i.test(t)||!/\bholy (spirit|ghost)\b/i.test(t)||!/\bamen\W*$/i.test(t))return null;
+    var rest=t.replace(/^\W*in the name of the father\b/i,'').replace(/\b(and|the|son|holy|spirit|ghost|one|god|amen)\b/gi,'').replace(/[^A-Za-z]+/g,'');if(rest.length>0)return null; /* only the prayer itself, nothing else said in the same sentence */
+    return /\bone god\b/i.test(t)?EA_OPEN_AR:EA_OPEN_AR2}
+  function litIndex(){
+    if(LITX)return LITX;var L=window.COPTIC_LITURGY;if(!L||!L.length)return null;
+    var e=[],idx={};L.forEach(function(p){var ar=String(p[0]||''),en=String(p[1]||'');if(!ar||!en||/[()\[\]\/…]|\.\.\.|&#|\d/.test(ar+en))return;var w=enW(en);if(w.length<2||w.length>40)return;var id=e.length;e.push({ar:ar.replace(/[ً-ْ]/g,''),en:en,w:w});var sn={};w.forEach(function(x){if(sn[x])return;sn[x]=1;(idx[x]=idx[x]||[]).push(id)})});
+    LITX={e:e,idx:idx};return LITX}
+  function litEA(src){ // {ar, exact} or null
+    try{var X=litIndex();if(!X)return null;var A=enW(src);if(A.length<2)return null;
+      var hits={},seen={};A.forEach(function(w){if(seen[w])return;seen[w]=1;(X.idx[w]||[]).forEach(function(id){hits[id]=(hits[id]||0)+1})});
+      var best=null,bs=0;Object.keys(hits).sort(function(a,b){return hits[b]-hits[a]}).slice(0,40).forEach(function(id){var v=X.e[id],cnt={},got=0;v.w.forEach(function(x){cnt[x]=(cnt[x]||0)+1});A.forEach(function(x){if(cnt[x]){got++;cnt[x]--}});var c=got/A.length,cov=got/v.w.length;if(c+cov>bs){bs=c+cov;best={v:v,c:c,cov:cov}}});
+      if(!best)return null;var rw=function(t){return String(t||'').split(/\s+/).filter(function(x){return /[A-Za-z]/.test(x)}).length},exact=best.c>=0.9&&best.cov>=0.9&&A.length>=2&&Math.abs(rw(src)-rw(best.v.en))<=1,guide=best.c>=0.7&&best.cov>=0.6&&A.length>=4;
+      return exact||guide?{ar:best.v.ar,en:best.v.en,exact:exact}:null}catch(e){return null}
+  }
   async function groqEA(src,prevItem,item,deadline){
     var ctxItems=lines.slice(-4).filter(function(l){return l!==item&&l.en&&l.dir==='ea'}).slice(-2);
-    var notes=S.get('notes','');var vs=verseEA(src);if(vs)dbg('VERSE guide for the translator: '+vs.r);
-    var sys=SYS_EA+(vs?'\n\nThe speaker may be quoting '+vs.r+'. Its Van Dyck Arabic is: '+vs.ar+'\nIf he is quoting it, use this Arabic wording for the part he actually said, and nothing he did not say.':'')+(sermonMemo?'\n\nWhat the talk is about so far: '+sermonMemo:'')+dateNote()+(readingTitle()?'\n\nToday\'s readings in the Coptic lectionary: '+readingTitle():'')+(SAINT_EN.test(src)?saintsToday():'')+glossEA(src)+(notes?'\n\nNotes from the church about today:\n'+notes:'')+'\n\nReply with JSON only: {"new":"..."}. "new" is the formal Arabic of the NEW sentence only.';
+    var notes=S.get('notes','');var vs=verseEA(src);if(vs)dbg('VERSE guide for the translator: '+vs.r);var lg=item&&item.litG;if(lg)dbg('PRAYER guide for the translator: '+lg.en.slice(0,60));
+    var sys=SYS_EA+(lg?'\n\nThe speaker may be saying a church prayer. Its fixed Arabic wording is: '+lg.ar+'\nIf he is saying it, use this Arabic wording for the part he actually said, and nothing he did not say.':'')+(vs?'\n\nThe speaker may be quoting '+vs.r+'. Its Van Dyck Arabic is: '+vs.ar+'\nIf he is quoting it, use this Arabic wording for the part he actually said, and nothing he did not say.':'')+(sermonMemo?'\n\nWhat the talk is about so far: '+sermonMemo:'')+dateNote()+(readingTitle()?'\n\nToday\'s readings in the Coptic lectionary: '+readingTitle():'')+(SAINT_EN.test(src)?saintsToday():'')+glossEA(src)+(notes?'\n\nNotes from the church about today:\n'+notes:'')+'\n\nReply with JSON only: {"new":"..."}. "new" is the formal Arabic of the NEW sentence only.';
     var u=(ctxItems.length?'Earlier (context only, already on the screen):\n'+ctxItems.map(function(l){return l.ar+'\n→ '+l.en}).join('\n')+'\n\n':'')+'NEW sentence to translate:\n'+src+(item&&item.after?'\n\nRight AFTER the NEW sentence he goes on to say (context only: use it to understand the NEW sentence, and never translate it or put any of it in your answer):\n'+item.after:'');
     var res=await chatCall([{role:'system',content:sys},{role:'user',content:u}],400,0.2,false,deadline,null);
     var out=String(res.text||'');lastModel=res.model;
@@ -2179,6 +2202,11 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
     src=String(src||'').trim();if(!src)return;
     var item={first:sessFirst&&!(sessFirst=false),rep:!!replayEl,dir:'ea',ar:src,en:'',t0:Date.now(),tCut:curCut,tSpeak:curSpeechStart,tLive:liveFirstAt,pos:curPos};
     lines.push(item);try{arEl.textContent=src}catch(e){}render();
+    var fx=eaOpening(src),lt=fx?null:litEA(src);
+    if(fx||(lt&&lt.exact)){var pf=lines[lines.length-2],out=fx||lt.ar; /* v175: a fixed prayer is shown in its fixed Arabic at once */
+      if(pf&&pf!==item&&pf.fixed&&pf.en===out&&Date.now()-(pf.t0||0)<20000&&!/(mercy|amen)/i.test(src)){lines.splice(lines.indexOf(item),1);dbg('FIXED prayer already on the screen, not shown twice');render();return}
+      item.en=out;item.fixed=true;item.prayer=true;item.t1=Date.now();dbg('FIXED prayer shown in its Arabic wording'+spk(item)+': '+out.slice(0,60));render();return}
+    if(lt)item.litG=lt;
     var prevItem=lines[lines.length-2];
     qDepth++;var laneN=laneI++%LANES.length;
     LANES[laneN]=LANES[laneN].then(function(){
@@ -2680,6 +2708,7 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   function sxClose(fa){SX.heldAt=0;clearTimeout(SX.holdT);DG.segAt=SX.at;SX.ar='';SX.at=0;var sx=SX.en.replace(/\s+/g,' ').trim();SX.en='';var ne=!!SX.noEn;if(ne)sx=undefined;curUnsure=sxUnsure(SX.tk);SX.tk=[];dgFinal(fa,sx);curUnsure=null;SX.tail=ne?{en:'-'}:lastSxItem}
   // v110: English said fast used to come out in blocks of 26 words that could cut a word in half ("their l" / "ove for us"). A finished English sentence now goes up as soon as the next one has begun,
   // and a long run with no pause is cut at the end of a sentence when there is one, otherwise between whole words, never inside a word.
+  function eaOpenPending(h){return typeof DIR!=='undefined'&&DIR==='ea'&&/^\W*in the name of the father\b/i.test(h)&&!/\bamen\b/i.test(h)&&h.split(/\s+/).length<20} // v175: the English opening prayer is not cut before its Amen
   function sxCutAt(tk,forced,nf){
     var acc='',best=-1,lastWord=-1,lat=0,let_=0,i,x;
     for(i=0;i<tk.length;i++){x=String(tk[i][0]);lat+=(x.match(/[A-Za-z]/g)||[]).length;let_+=(x.match(/[A-Za-z؀-ۿ]/g)||[]).length}
@@ -2689,7 +2718,8 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
       var head=acc.replace(/\s+/g,' ').trim();if(!head)continue;
       lastWord=i;
       if(!/[.!?؟]["')\]]?$/.test(head))continue;
-      if(/(^|\s)(?:St|Fr|Dr|Mr|Mrs|Ms|vs|No|Rev|Jr|Sr|[A-Z])\.$/.test(head)||/\d\.$/.test(head))continue; // "St. George", "3.5": not the end of a sentence
+      if(/(^|\s)(?:St|Fr|Dr|Mr|Mrs|Ms|vs|No|Rev|Jr|Sr|[A-Z])\.$/.test(head)||/\d\.$/.test(head))continue;
+      if(eaOpenPending(head))continue; // "St. George", "3.5": not the end of a sentence
       var words=head.split(' ').length;
       if(english?words>=5:(forced&&words>=7))best=i;
     }
@@ -2770,11 +2800,17 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
     var ar=(SX.ar+SX.nfAr).replace(/\s+/g,' ').trim(),en=(SX.en+SX.nfEn).replace(/\s+/g,' ').trim(),fa=SX.ar.replace(/\s+/g,' ').trim();
     if(ar){lastSpeechAt=Date.now();arEl.textContent=cleanAr(ar)}
     var nw=fa?fa.split(' ').length:0;
+    // v175: Mina 2026-12-09: the first caption was slow. The opening prayer ("In the name of the Father ... Amen") is known word for word, so the moment its Amen is heard
+    // it is closed and shown, without waiting for the pause the hearing service needs to end a sentence. Both directions.
+    if(fa&&!end&&!SX.nfAr.trim()&&nw>=4&&SX.openK!==fa){SX.openK=fa;var op=false;
+      try{if(DIR==='ea')op=/^\W*(in the name of the father)\b/i.test(fa)&&/\bamen\W*$/i.test(fa)&&nw<=22;
+        else{var ts=trinitySplit(fa),lw=words(fa).slice(-1)[0]||'';op=!!(ts&&!ts.rest&&/^(ال)?امين$/.test(lw))}}catch(e){op=false}
+      if(op){dbg('STREAM opening prayer shown at its Amen, no wait for the pause');clearTimeout(SX.holdT);SX.heldAt=0;sxClose(fa);if(tailR)render();return}}
     if(fa&&!end&&SX.tk&&SX.tk.length>3){var ci=sxCutAt(SX.tk,nw>=26,SX.nfAr);if(ci>=0&&sxSplit(ci)){if(tailR)render();return}}
     if(fa&&!end&&SX.tk&&SX.tk.length>3&&(nw>=12||(nw>=8&&SX.t0&&Date.now()-SX.t0>4000))){var be=sxBreakEn(SX.tk);if(be>=0){var ne1=SX.noEn;SX.noEn=true;if(sxSplit(be)){dbg('STREAM long English sentence cut at a natural break ('+nw+' words)');if(tailR)render();return}SX.noEn=ne1}}
     // v136: a long Arabic sentence (a prayer joined by commas) no longer waits for its very end: once it has 10 words or has run 6 s, it closes at a comma, so each clause shows in a few seconds
     if(fa&&!end&&SX.tk&&SX.tk.length>3&&(nw>=10||(SX.t0&&Date.now()-SX.t0>6000))){var cc=sxCommaAt(SX.tk);if(cc!==-1){var hd=cc===-2?fa:SX.tk.slice(0,cc+1).map(function(x){return x[0]}).join('').replace(/\s+/g,' ').trim();if(sxLibMid(hd))cc=-1} /* v137: a Bible verse or a fixed prayer is never cut in the middle, or its English would be shown twice */if(cc===-2){SX.noEn=true;dbg('STREAM long sentence closed at a comma ('+nw+' words)');sxClose(fa);if(tailR)render();return}if(cc>=0){var ne0=SX.noEn;SX.noEn=true;if(sxSplit(cc)){dbg('STREAM long sentence cut at a comma');if(tailR)render();return}SX.noEn=ne0}}
-    if(fa&&(end||(nw>=7&&/[.!?؟]\s*$/.test(fa)&&!SX.nfAr.trim())||nw>=26)){ // a finished thought: at his pause, at the end of a sentence, or when it is getting long
+    if(fa&&(end||(nw>=7&&/[.!?؟]\s*$/.test(fa)&&!SX.nfAr.trim()&&!eaOpenPending(fa))||nw>=26)){ // a finished thought: at his pause, at the end of a sentence, or when it is getting long
       // v88: a pause in the middle of a thought must not put a stray piece on the screen ("From."): a piece of one or two words, or one that ends on a joining word, waits up to 3.5 s for the rest
       var dangling=nw<=2||/(^|\s)(من|في|على|إلى|الى|عن|مع|و|أو|ان|أن|إن|اللي|الذي|التي|لكن|بس|يعني|زي|كان|ده|دي|لما|عشان|علشان|حتى|ثم|بعد|قبل)[.،,؟!]*\s*$/.test(fa)||(DIR==='ea'&&/(^|\s)(the|a|an|of|to|in|on|and|or|but|that|which|who|with|for|from|is|are|was|were|be|by|as|at|his|her|our|their|my|your|this|these|because|so|if|when)[.,!?]*\s*$/i.test(fa)); // v163: English joining words too
       clearTimeout(SX.holdT);
