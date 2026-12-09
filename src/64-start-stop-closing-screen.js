@@ -20,8 +20,11 @@
     running=true;SOUNDMAP={};ui();lastResult=Date.now();DBG=[];DBG0=Date.now();sessionBegan=Date.now();partNo=0;limitTold=false;MISSED=[];setTimeout(function(){try{qFlush()}catch(e){}},8000);if(!txId||Date.now()-(txAll().slice(-1)[0]||{end:0}).end>20*60000){sermonMemo='';memoCount=0}dbg('START ios='+IOS);setStatus('Starting microphone…');txBegin();setTimeout(function(){try{var w0=Date.now();matchOne('الرب راعي فلا يعوزني شيء');fixNames('الرب راعي فلا يعوزني شيء');nameGuesses('الرب راعي فلا يعوزني شيء');dbg('LIBRARY of verses, prayers and names ready in '+(Date.now()-w0)+' ms')}catch(e){}},30); /* v138: built at Start, not when the first sentence arrives */
     sessFirst=true;var early=NO_BACKUP&&useWhisper()&&!!streamEngine()&&!replayEl;
     if(early){try{dgOpen()}catch(e){}try{healthAtStart()}catch(e){}} // v116 warm-up: the live line and the translator start getting ready while the microphone opens
+    MICT0=Date.now();BOXWAIT='';try{render()}catch(e){}clearTimeout(BOXWAIT_T);if(PREMIC.st&&!replayEl)boxWait('listen');else BOXWAIT_T=setTimeout(function(){if(running&&MICT0)boxWait('mic')},700); // v174: the box shows at once; a slow microphone says so
     var ok=useWhisper()?await startWhisper():await startApple();
-    if(!ok){try{dgClose()}catch(e){}return}
+    clearTimeout(BOXWAIT_T);
+    if(!ok){MICT0=0;boxWait('');try{dgClose()}catch(e){}return}
+    boxWait('listen');
     if(early)holdBoot();
     setStatus(useWhisper()?'Listening. Used today: '+Math.round(usedToday()/60)+' min':'Listening (iPad recognizer)');
     loadReadings();if(!early)healthAtStart();
@@ -37,6 +40,7 @@
     try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){}
   }
   function stop(){
+    clearTimeout(BOXWAIT_T);BOXWAIT='';MICT0=0;
     running=false;ui();if($('meter')){$('meter').firstChild.style.width='0';$('meter').classList.remove('voice')}if($('sideMeter')){$('sideMeter').firstChild.style.height='0';$('sideMeter').classList.remove('voice');document.body.classList.remove('listening')}clearTimeout(maxTimer);clearTimeout(restartTimer);clearInterval(watchdog);clearInterval(idleTimer);
     try{rec&&rec.stop()}catch(e){}
     try{dgClose()}catch(e){}
