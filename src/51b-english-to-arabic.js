@@ -1,7 +1,7 @@
   // ---- v163/v164: English to Arabic (TEST LINK ONLY until Mina says publish) ----
   // The first screen asks which way to translate. Arabic to English is the app as it always was, untouched.
   // English to Arabic hears English (Soniox, English hint, no Soniox translation) and Claude writes formal Arabic (فصحى), shown right to left.
-  // Step 1 of 2: no fixed prayers or Bible verses yet in this direction (step 2).
+  // Step 1 of 2: no fixed prayers or Bible verses yet in this direction (step 2). v169 added Bible verses as a wording guide, v175 the fixed prayers (litEA).
   var DIR='ae',DIRSET=false;
   var EA_TXT={tagA:'ترجمة فورية',tagB:'الترجمة فورية، لذا قد لا تكون بعض الكلمات دقيقة. شكرًا لصبركم.',tip:'أفضل دقة عندما يكون المتحدث قريبًا من الميكروفون.',low:'المتحدث بعيد عن الميكروفون. قد لا تُسمع بعض الكلمات.',close:'المجد لله إلى الأبد، آمين!',change:'إنجليزي ← عربي · تغيير'};
   var AE_TXT={tagA:'Live Translation',tagB:'Translated live, so a few words may be off. Thank you for your patience.',tip:'Best accuracy when the speaker is close to the microphone.',low:'Speaker is far from the microphone. Some words may be missed.',close:'Glory be to God Forever, Amen!',change:'Arabic → English · Change'};
@@ -15,7 +15,7 @@
     try{MIC_TIP=T.tip;MIC_LOW=T.low;var bn=$('betaNote');$('betaNoteB').textContent=bn&&bn.classList.contains('low')?T.low:T.tip}catch(e){}
     try{$('closingLine').textContent=T.close;$('closingLine').setAttribute('dir',ea?'rtl':'ltr')}catch(e){}
     try{$('dirPick').classList.add('picked');$('dirAE').className='dpBtn '+(ea?'off':'on');$('dirEA').className='dpBtn '+(ea?'on':'off');document.body.classList.add('dirset')}catch(e){} // v164: the choice stays on the same screen, the chosen box grows and the other greys out
-    if(ea)setTimeout(function(){try{enIndex()}catch(e){}},400); // v168: the English verse index is built before Start, not on the first sentence
+    if(ea)setTimeout(function(){try{enIndex()}catch(e){}try{litIndex()}catch(e){}},400); // v168: the English verse index is built before Start, not on the first sentence
     if(!quiet)dbg('DIRECTION chosen: '+(ea?'English to Arabic':'Arabic to English'));
     try{dirSwLabel()}catch(e){}
     try{render()}catch(e){}
@@ -86,10 +86,28 @@
       var best=null,bs=0;Object.keys(hits).sort(function(a,b){return hits[b]-hits[a]}).slice(0,30).forEach(function(id){var v=X.e[id],set={},tot=0,got=0;v.w.forEach(function(x){set[x]=1});A.forEach(function(x){var f=X.idf(x);tot+=f;if(set[x])got+=f});var c=tot?got/tot:0,cov=v.w.filter(function(x){return A.indexOf(x)>=0}).length/v.w.length;if(c>=0.7&&cov>=0.5&&c+cov>bs){bs=c+cov;best=v}});
       return best}catch(e){return null}
   }
+  // v175 (English to Arabic, step 2): fixed prayers. The opening prayer and the church's set prayers and responses (the liturgy book in liturgy.js, the same one
+  // Arabic to English uses) are shown in their fixed Arabic wording at once, with no translator and no wait. A close but not exact match goes to the translator
+  // as a wording guide only, the same way a Bible verse does. Counting is word by word (Lord have mercy said three times matches the line with it three times).
+  var LITX=null,EA_OPEN_AR='بسم الآب والابن والروح القدس، الإله الواحد، آمين.',EA_OPEN_AR2='بسم الآب والابن والروح القدس، آمين.';
+  function eaOpening(src){var t=String(src||'').trim();if(!/^\W*in the name of the father\b/i.test(t)||!/\bson\b/i.test(t)||!/\bholy (spirit|ghost)\b/i.test(t)||!/\bamen\W*$/i.test(t))return null;
+    var rest=t.replace(/^\W*in the name of the father\b/i,'').replace(/\b(and|the|son|holy|spirit|ghost|one|god|amen)\b/gi,'').replace(/[^A-Za-z]+/g,'');if(rest.length>0)return null; /* only the prayer itself, nothing else said in the same sentence */
+    return /\bone god\b/i.test(t)?EA_OPEN_AR:EA_OPEN_AR2}
+  function litIndex(){
+    if(LITX)return LITX;var L=window.COPTIC_LITURGY;if(!L||!L.length)return null;
+    var e=[],idx={};L.forEach(function(p){var ar=String(p[0]||''),en=String(p[1]||'');if(!ar||!en||/[()\[\]\/…]|\.\.\.|&#|\d/.test(ar+en))return;var w=enW(en);if(w.length<2||w.length>40)return;var id=e.length;e.push({ar:ar.replace(/[ً-ْ]/g,''),en:en,w:w});var sn={};w.forEach(function(x){if(sn[x])return;sn[x]=1;(idx[x]=idx[x]||[]).push(id)})});
+    LITX={e:e,idx:idx};return LITX}
+  function litEA(src){ // {ar, exact} or null
+    try{var X=litIndex();if(!X)return null;var A=enW(src);if(A.length<2)return null;
+      var hits={},seen={};A.forEach(function(w){if(seen[w])return;seen[w]=1;(X.idx[w]||[]).forEach(function(id){hits[id]=(hits[id]||0)+1})});
+      var best=null,bs=0;Object.keys(hits).sort(function(a,b){return hits[b]-hits[a]}).slice(0,40).forEach(function(id){var v=X.e[id],cnt={},got=0;v.w.forEach(function(x){cnt[x]=(cnt[x]||0)+1});A.forEach(function(x){if(cnt[x]){got++;cnt[x]--}});var c=got/A.length,cov=got/v.w.length;if(c+cov>bs){bs=c+cov;best={v:v,c:c,cov:cov}}});
+      if(!best)return null;var rw=function(t){return String(t||'').split(/\s+/).filter(function(x){return /[A-Za-z]/.test(x)}).length},exact=best.c>=0.9&&best.cov>=0.9&&A.length>=2&&Math.abs(rw(src)-rw(best.v.en))<=1,guide=best.c>=0.7&&best.cov>=0.6&&A.length>=4;
+      return exact||guide?{ar:best.v.ar,en:best.v.en,exact:exact}:null}catch(e){return null}
+  }
   async function groqEA(src,prevItem,item,deadline){
     var ctxItems=lines.slice(-4).filter(function(l){return l!==item&&l.en&&l.dir==='ea'}).slice(-2);
-    var notes=S.get('notes','');var vs=verseEA(src);if(vs)dbg('VERSE guide for the translator: '+vs.r);
-    var sys=SYS_EA+(vs?'\n\nThe speaker may be quoting '+vs.r+'. Its Van Dyck Arabic is: '+vs.ar+'\nIf he is quoting it, use this Arabic wording for the part he actually said, and nothing he did not say.':'')+(sermonMemo?'\n\nWhat the talk is about so far: '+sermonMemo:'')+dateNote()+(readingTitle()?'\n\nToday\'s readings in the Coptic lectionary: '+readingTitle():'')+(SAINT_EN.test(src)?saintsToday():'')+glossEA(src)+(notes?'\n\nNotes from the church about today:\n'+notes:'')+'\n\nReply with JSON only: {"new":"..."}. "new" is the formal Arabic of the NEW sentence only.';
+    var notes=S.get('notes','');var vs=verseEA(src);if(vs)dbg('VERSE guide for the translator: '+vs.r);var lg=item&&item.litG;if(lg)dbg('PRAYER guide for the translator: '+lg.en.slice(0,60));
+    var sys=SYS_EA+(lg?'\n\nThe speaker may be saying a church prayer. Its fixed Arabic wording is: '+lg.ar+'\nIf he is saying it, use this Arabic wording for the part he actually said, and nothing he did not say.':'')+(vs?'\n\nThe speaker may be quoting '+vs.r+'. Its Van Dyck Arabic is: '+vs.ar+'\nIf he is quoting it, use this Arabic wording for the part he actually said, and nothing he did not say.':'')+(sermonMemo?'\n\nWhat the talk is about so far: '+sermonMemo:'')+dateNote()+(readingTitle()?'\n\nToday\'s readings in the Coptic lectionary: '+readingTitle():'')+(SAINT_EN.test(src)?saintsToday():'')+glossEA(src)+(notes?'\n\nNotes from the church about today:\n'+notes:'')+'\n\nReply with JSON only: {"new":"..."}. "new" is the formal Arabic of the NEW sentence only.';
     var u=(ctxItems.length?'Earlier (context only, already on the screen):\n'+ctxItems.map(function(l){return l.ar+'\n→ '+l.en}).join('\n')+'\n\n':'')+'NEW sentence to translate:\n'+src+(item&&item.after?'\n\nRight AFTER the NEW sentence he goes on to say (context only: use it to understand the NEW sentence, and never translate it or put any of it in your answer):\n'+item.after:'');
     var res=await chatCall([{role:'system',content:sys},{role:'user',content:u}],400,0.2,false,deadline,null);
     var out=String(res.text||'');lastModel=res.model;
@@ -106,6 +124,11 @@
     src=String(src||'').trim();if(!src)return;
     var item={first:sessFirst&&!(sessFirst=false),rep:!!replayEl,dir:'ea',ar:src,en:'',t0:Date.now(),tCut:curCut,tSpeak:curSpeechStart,tLive:liveFirstAt,pos:curPos};
     lines.push(item);try{arEl.textContent=src}catch(e){}render();
+    var fx=eaOpening(src),lt=fx?null:litEA(src);
+    if(fx||(lt&&lt.exact)){var pf=lines[lines.length-2],out=fx||lt.ar; /* v175: a fixed prayer is shown in its fixed Arabic at once */
+      if(pf&&pf!==item&&pf.fixed&&pf.en===out&&Date.now()-(pf.t0||0)<20000&&!/(mercy|amen)/i.test(src)){lines.splice(lines.indexOf(item),1);dbg('FIXED prayer already on the screen, not shown twice');render();return}
+      item.en=out;item.fixed=true;item.prayer=true;item.t1=Date.now();dbg('FIXED prayer shown in its Arabic wording'+spk(item)+': '+out.slice(0,60));render();return}
+    if(lt)item.litG=lt;
     var prevItem=lines[lines.length-2];
     qDepth++;var laneN=laneI++%LANES.length;
     LANES[laneN]=LANES[laneN].then(function(){
