@@ -190,7 +190,7 @@
         el.style.height=Math.ceil(el.firstChild.offsetHeight*HR)+'px';requestAnimationFrame(function(){requestAnimationFrame(function(){el.classList.remove('in')})});setTimeout(function(){el.classList.remove('in')},400)}});
     if(!histSame)past.forEach(function(l){var el=document.getElementById('h'+l.id),b=before['h'+l.id];if(!el||b===undefined)return;var d=b-el.getBoundingClientRect().top;if(Math.abs(d)<1)return;
       el.style.transition='none';el.style.transform='translateY('+d+'px)';void el.offsetHeight;el.style.transition='';el.style.transform=''});
-    var want=cur?cur.id:(BOXWAIT==='mic'?'w-mic':(dotsOn?'dots':(BOXWAIT?'w-'+BOXWAIT:''))); // v174: the box is there from Start, with a short note until the first sentence
+    var want=cur?cur.id:(BOXWAIT?'w-'+BOXWAIT:(dotsOn?'dots':'')); // v174: the box is there from Start, with a short note until the first sentence. v176: the note stays still until the first sentence (it used to swap with the speaking dots each time he spoke or paused, so it flashed)
     if(box.dataset.id!==want){var prevId=box.dataset.id,oldBx=box.lastElementChild,oldR=null,oldF=0,glide=null;
       if(oldBx&&prevId&&prevId!=='dots'&&prevId.indexOf('w-')!==0){var ot=oldBx.querySelector('.bt');if(ot){oldR=ot.getBoundingClientRect();oldF=parseFloat(getComputedStyle(oldBx).fontSize)||0}}
       glide=oldR?document.getElementById('h'+prevId):null;var hi=glide?glide.querySelector('.hi'):null,ROLL='transform 1s cubic-bezier(.45,0,.2,1)';
