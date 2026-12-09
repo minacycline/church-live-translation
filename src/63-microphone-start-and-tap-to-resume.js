@@ -11,18 +11,27 @@
         askTap(function(){try{c.resume().then(ok,ok)}catch(e){ok()}},'This device needs one touch before it can listen.');},2500);
     });
   }
+  var MICT0=0; // v174: when Start was pressed, until the first sound arrives
   async function startWhisper(retrying,mediaEl){
     var mode=S.get('micMode','room'),direct=mode!=='room';
     if(mediaEl)return startReplayAudio(mediaEl);
     if(mode==='tab')return startTabAudio();
-    var pre=new (window.AudioContext||window.webkitAudioContext)(); // created inside the tap so iOS allows sound; recreated after the mic is open so the rate matches
-    try{if(pre.state==='suspended')pre.resume()}catch(e){}
-    try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:!direct,noiseSuppression:!direct,autoGainControl:!direct,channelCount:1}})}
-    catch(e){try{pre.close()}catch(e2){}if(retrying){dbg('mic open failed on retry: '+(e&&e.name));return false}running=false;ui();setStatus(micMsg(e));return false}
-    try{pre.close()}catch(e){}
+    // v174: each step of opening the sound is timed in the log (MIC ...), so a slow start shows which step was slow
+    var t0=Date.now(),kept=retrying?null:premicTake(mode);
+    if(kept){stream=kept;dbg('MIC already open from the start screen: no wait')}
+    else{
+      var pre=new (window.AudioContext||window.webkitAudioContext)(); // created inside the tap so iOS allows sound; recreated after the mic is open so the rate matches
+      try{if(pre.state==='suspended')pre.resume()}catch(e){}
+      try{stream=await navigator.mediaDevices.getUserMedia(micWant(mode))}
+      catch(e){try{pre.close()}catch(e2){}if(retrying){dbg('mic open failed on retry: '+(e&&e.name));return false}running=false;ui();setStatus(micMsg(e));return false}
+      try{pre.close()}catch(e){}
+      dbg('MIC opened by the device in '+((Date.now()-t0)/1000).toFixed(1)+' s'+((Date.now()-t0)>2000?' (slow: words said meanwhile cannot be heard)':''));
+    }
+    var t1=Date.now();
     ctx=new (window.AudioContext||window.webkitAudioContext)();
     try{if(ctx.state==='suspended')ctx.resume()}catch(e){}
     if(ctx.state==='suspended')await resumeOrAsk(ctx);
+    dbg('MIC sound system ready in '+((Date.now()-t1)/1000).toFixed(1)+' s ('+ctx.state+', '+ctx.sampleRate+' Hz)');
     return wireAudio(ctx.createMediaStreamSource(stream));
   }
   // Test with a sermon playing in another tab (YouTube, a livestream): its sound is taken digitally, no speaker and no microphone
@@ -83,6 +92,7 @@
     },1500);
     buf=[];bufLen=0;energy=[];speechSamples=0;sinceVoiceMs=0;chunkMs=0;noiseFloor=LEARN.floor||0.004;peakLvl=0;quietAt=Date.now();lastSpeechAt=Date.now();try{lowReset()}catch(x){}
     proc.onaudioprocess=function(e){if(!ctx)return; // v103: a late sound frame after the microphone closed is ignored
+      if(MICT0){dbg('MIC first sound arrived '+((Date.now()-MICT0)/1000).toFixed(1)+' s after Start');MICT0=0}
       var d=e.inputBuffer.getChannelData(0),sum=0;for(var i=0;i<d.length;i++)sum+=d[i]*d[i];
       var rms=Math.sqrt(sum/d.length),now=Date.now();
       if(paused){audioFrames++;buf=[];bufLen=0;energy=[];chunkMs=0;speechSamples=0;sinceVoiceMs=0;try{meterTick(0,false,now);lowReset()}catch(x){}return}

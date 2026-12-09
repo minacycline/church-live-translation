@@ -42,8 +42,24 @@
   var DOTTIP=-1,MICDOT={ok:null,msg:'Microphone not tested yet. Tap this dot to test it.',busy:false};
   // the fourth dot is the microphone: grey until tested; a tap listens for about 3 seconds and says what it heard
   // v162: the button only asks the device to open the microphone and closes it again. Silence is never a failure, and the button is redrawn here, not through render() (render does nothing once captions are on the screen)
-  async function micOpenQuick(){var st=null;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})}catch(e){return [false,micMsg(e)+' Then check again.']}
-    try{st.getTracks().forEach(function(t){t.stop()})}catch(e){}return [true,'Microphone is open']}
+  // v174: Mina 2026-12-09: on an iPhone the microphone sometimes took 7 to 14 s to open after Start, and every word said in that time was lost.
+  // The microphone button now opens the microphone with the same settings Start uses and KEEPS it open, so Start can begin listening at once.
+  // It is let go after 20 minutes without Start, when the page is hidden (it comes back by itself when the page is shown again), and when the page is closed.
+  var PREMIC={st:null,mode:'',at:0,t:0,was:false};
+  function micWant(mode){var direct=mode!=='room';return {audio:{echoCancellation:!direct,noiseSuppression:!direct,autoGainControl:!direct,channelCount:1}}}
+  function premicLive(st){try{return !!st&&st.getTracks().some(function(t){return t.readyState==='live'})}catch(e){return false}}
+  function premicDrop(why){clearTimeout(PREMIC.t);var st=PREMIC.st;PREMIC.st=null;if(!st)return;try{st.getTracks().forEach(function(t){t.stop()})}catch(e){}if(why)try{dbg('MIC kept open on the start screen is let go: '+why)}catch(e){}}
+  function premicTake(mode){var st=PREMIC.st;if(!st)return null;if(PREMIC.mode!==mode||!premicLive(st)){premicDrop('it can no longer be used');return null}clearTimeout(PREMIC.t);PREMIC.st=null;PREMIC.was=false;return st}
+  async function micOpenQuick(){var mode=S.get('micMode','room'),st=null;
+    if(premicLive(PREMIC.st)&&PREMIC.mode===mode)return [true,'Microphone is open'];premicDrop('');
+    try{st=await navigator.mediaDevices.getUserMedia(micWant(mode==='tab'?'room':mode))}catch(e){return [false,micMsg(e)+' Then check again.']}
+    if(mode==='tab'||running||document.hidden){try{st.getTracks().forEach(function(t){t.stop()})}catch(e){}return [true,'Microphone is open']}
+    PREMIC.st=st;PREMIC.mode=mode;PREMIC.at=Date.now();PREMIC.was=true;PREMIC.t=setTimeout(function(){PREMIC.was=false;premicDrop('Start was not pressed for 20 minutes')},20*60000);
+    return [true,'Microphone is open']}
+  document.addEventListener('visibilitychange',function(){try{
+    if(document.hidden){if(PREMIC.st){var w=PREMIC.was;premicDrop('the page was hidden');PREMIC.was=w}return}
+    if(PREMIC.was&&!PREMIC.st&&!running&&MICDOT.ok===true)micOpenQuick().then(function(r){if(r[0])dbg('MIC opened again on the start screen after the page came back')},function(){})}catch(e){}});
+  window.addEventListener('pagehide',function(){try{PREMIC.was=false;premicDrop('')}catch(e){}});
   function micDotTest(){if(MICDOT.busy||running)return;MICDOT.busy=true;DOTTIP=3;micBtnSet();readyRefresh();
     micOpenQuick().then(function(r){MICDOT={ok:!!r[0],msg:r[1],busy:false}},function(){MICDOT={ok:false,msg:'The microphone could not be opened on this device',busy:false}}).then(function(){dbg('MIC DOT '+(MICDOT.ok?'ok ':'FAIL ')+MICDOT.msg);DOTTIP=3;micBtnSet();readyRefresh()})}
   function micBtnSet(){var b=document.getElementById('micBtn');if(!b)return;try{document.body.classList.toggle('micok',MICDOT.ok===true)}catch(e){} // v167: on the test pages Start takes the microphone button's place once it is open
@@ -148,6 +164,12 @@
     if(now-relAt>=need){UNITS.push(PEND.shift());relAt=now;if(UNITS.length>40)UNITS.splice(0,UNITS.length-40);if(PEND.length)relTimer=setTimeout(render,Math.max(2500,Math.round(unitDwell(UNITS[UNITS.length-1])*(PEND.length>2?0.7:1)))+30)}
     else relTimer=setTimeout(render,need-(now-relAt)+30);
   }
+  // v174: from the moment Start is pressed the box shows, in both languages (the language being shown first): "Opening the microphone, please wait" while the microphone opens,
+  // then "Listening" until the first sentence arrives. Before, the screen stayed empty until the first translation, so nobody could tell if it was working.
+  var BOXWAIT='',BOXWAIT_T=0,BOXWAIT_TXT={mic:['Opening the microphone, please wait\u2026','\u062c\u0627\u0631\u064d \u0641\u062a\u062d \u0627\u0644\u0645\u064a\u0643\u0631\u0648\u0641\u0648\u0646\u060c \u064a\u0631\u062c\u0649 \u0627\u0644\u0627\u0646\u062a\u0638\u0627\u0631\u2026'],listen:['Listening\u2026','\u062c\u0627\u0631\u064d \u0627\u0644\u0627\u0633\u062a\u0645\u0627\u0639\u2026']};
+  function boxWaitHtml(k){var t=BOXWAIT_TXT[k]||BOXWAIT_TXT.listen,ea=typeof DIR!=='undefined'&&DIR==='ea',a=ea?t[1]:t[0],b=ea?t[0]:t[1];
+    return '<span class="bt bw"><span class="bw1" dir="'+(ea?'rtl':'ltr')+'">'+a+'</span><span class="bw2" dir="'+(ea?'ltr':'rtl')+'">'+b+'</span></span>'}
+  function boxWait(k){clearTimeout(BOXWAIT_T);if(BOXWAIT===k)return;BOXWAIT=k;try{if(running)render()}catch(e){}}
   function renderBox(){
     var hist=$('hist'),box=$('cbox');
     if(!hist||!box||hist.parentNode!==enEl){enEl.innerHTML='';hist=document.createElement('div');hist.id='hist';box=document.createElement('div');box.id='cbox';enEl.appendChild(hist);enEl.appendChild(box);
@@ -168,9 +190,9 @@
         el.style.height=Math.ceil(el.firstChild.offsetHeight*HR)+'px';requestAnimationFrame(function(){requestAnimationFrame(function(){el.classList.remove('in')})});setTimeout(function(){el.classList.remove('in')},400)}});
     if(!histSame)past.forEach(function(l){var el=document.getElementById('h'+l.id),b=before['h'+l.id];if(!el||b===undefined)return;var d=b-el.getBoundingClientRect().top;if(Math.abs(d)<1)return;
       el.style.transition='none';el.style.transform='translateY('+d+'px)';void el.offsetHeight;el.style.transition='';el.style.transform=''});
-    var want=cur?cur.id:(dotsOn?'dots':'');
+    var want=cur?cur.id:(BOXWAIT==='mic'?'w-mic':(dotsOn?'dots':(BOXWAIT?'w-'+BOXWAIT:''))); // v174: the box is there from Start, with a short note until the first sentence
     if(box.dataset.id!==want){var prevId=box.dataset.id,oldBx=box.lastElementChild,oldR=null,oldF=0,glide=null;
-      if(oldBx&&prevId&&prevId!=='dots'){var ot=oldBx.querySelector('.bt');if(ot){oldR=ot.getBoundingClientRect();oldF=parseFloat(getComputedStyle(oldBx).fontSize)||0}}
+      if(oldBx&&prevId&&prevId!=='dots'&&prevId.indexOf('w-')!==0){var ot=oldBx.querySelector('.bt');if(ot){oldR=ot.getBoundingClientRect();oldF=parseFloat(getComputedStyle(oldBx).fontSize)||0}}
       glide=oldR?document.getElementById('h'+prevId):null;var hi=glide?glide.querySelector('.hi'):null,ROLL='transform 1s cubic-bezier(.45,0,.2,1)';
       // v90: conveyor. The sentence rolls up out of the top of the box and carries straight on into the history, shrinking as it goes, while the next one rolls in from below. One continuous movement.
       if(hi&&oldR){var dy=oldR.top-hi.getBoundingClientRect().top,ot2=oldBx.querySelector('.bt');
@@ -180,7 +202,7 @@
         oldBx.classList.add('roll');(function(g){setTimeout(function(){g.style.transition=''},1100)})(hi)}
       box.dataset.id=want;
       Array.prototype.slice.call(box.children).forEach(function(el){if(!el.classList.contains('out')){el.classList.add('out');setTimeout(function(){el.remove()},el.classList.contains('roll')?1080:520)}});
-      if(want){var sp=document.createElement('div');sp.className='bx in'+(hi&&cur?' rollin':'');sp.innerHTML=cur?'<span class="bt" dir="auto">'+unitHtml(cur)+'</span>':DOTS;if(cur)sp.classList.add(/[\u0600-\u06FF]/.test(cur.t)?'arL':'enL'); /* v170: each line keeps its own language's direction and box color, also right after a switch */box.appendChild(sp);void sp.offsetHeight;setTimeout(function(){sp.classList.remove('in')},30)}}
+      if(want){var sp=document.createElement('div');sp.className='bx in'+(hi&&cur?' rollin':'');sp.innerHTML=cur?'<span class="bt" dir="auto">'+unitHtml(cur)+'</span>':(want.indexOf('w-')===0?boxWaitHtml(want.slice(2)):DOTS);if(cur)sp.classList.add(/[\u0600-\u06FF]/.test(cur.t)?'arL':'enL'); /* v170: each line keeps its own language's direction and box color, also right after a switch */box.appendChild(sp);void sp.offsetHeight;setTimeout(function(){sp.classList.remove('in')},30)}}
     BIGLIVE='';lagShow();
     SHARE.rows=UNITS.slice(-3).map(function(l){return {r:l===cur?'cur':'prev',t:l.t,d:'',ref:l.ref||'',f:0}});shareQueue();
     if(txId)txSave(false);

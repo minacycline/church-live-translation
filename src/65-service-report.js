@@ -90,6 +90,12 @@
   function repHide(){var sent=false;try{sent=hideSend()}catch(e){}if(!sent)repSafeNow()}
   window.addEventListener('pagehide',repHide);
   document.addEventListener('visibilitychange',function(){if(document.hidden)repHide();else partsToQueue()});
+  // v174: after Stop the closing screen kept the microphone for 2 minutes (for Return). If the page is hidden or closed in that time, the service now ends at once
+  // and the microphone is let go, so another tab or app that opens the microphone does not have to wait for it (seen 2026-12-09: 7 to 14 s waits for the microphone).
+  // This runs after the report above has been sent. Return afterwards shows the last captions without listening, as it did after the 2 minutes.
+  function softLeave(why){try{if(!softOn||!running||replayEl)return;softOn=false;clearTimeout(softT);dbg('STOP final: '+why+' after Stop, the microphone is let go');stop()}catch(e){}}
+  document.addEventListener('visibilitychange',function(){if(document.hidden)softLeave('the page was hidden')});
+  window.addEventListener('pagehide',function(){softLeave('the page was closed')});
   function reportSend(began,test,snap){
     if(!CLAUDE_PROXY||!began)return; // v103: every session is reported, short ones too (the sheet marks them as short)
     var body;try{body=reportFit(reportBuild(began,test,snap))}catch(e){dbg('REPORT could not be built: '+e.message);try{localStorage.setItem('reportsLost',String((+localStorage.getItem('reportsLost')||0)+1))}catch(x){}return}
