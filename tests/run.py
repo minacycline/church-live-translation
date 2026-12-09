@@ -288,6 +288,7 @@ async def main():
         check("slow microphone: the log times each step of opening the sound", any("MIC opened by the device in 2." in l for l in x["log1"]) and any("MIC sound system ready" in l for l in x["log1"]) and any("MIC first sound arrived" in l for l in x["log1"]), x["log1"])
         check("after Stop, hiding the page ends the service and lets go of the microphone", x["closing"] and x["stAfterHide"] == 0 and x["stopped"] >= 1, x)
         check("microphone button keeps the microphone open; let go when the page is hidden and opened again when it comes back", x["premic"] and x["callsBtn"] == 1 and x["hidRel"] and x["backOpen"], x)
+        check("Start after the microphone button uses the sound system made at the tap", any("sound system already made" in l for l in x["log2"]), x["log2"])
         check("Start after the microphone button listens at once, no second opening, box says Listening (Arabic first for English to Arabic)", x["callsStart"] == 0 and x["st2"] == 1 and x["boxFast"].startswith("جارٍ الاستماع") and any("MIC already open" in l for l in x["log2"]) and not x["premicAfter"], x)
         # v175: the opening prayer is shown at its Amen (no wait for the pause); English to Arabic fixed prayers; a look-ahead line is not shown twice
         r = await stream("x", ar="بسم الآب والابن والروح القدس الإله الواحد آمين", en="", gap=200, tail=1500); L = r["lines"]
