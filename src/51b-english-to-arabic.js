@@ -133,7 +133,7 @@
     qDepth++;var laneN=laneI++%LANES.length;
     LANES[laneN]=LANES[laneN].then(function(){
       var once=function(){if(Date.now()-item.t0>45000){var se=new Error('more than 45 s old after an outage or a slow translator');se.stale=true;return Promise.reject(se)}
-        return (S.get('think','ahead')==='ahead'&&item.after===undefined?waitAhead(item):Promise.resolve(item.after||'')).then(function(a){item.after=a||'';if(item.after)dbg('AHEAD '+item.after.slice(0,70));return groqEA(src,prevItem,item,Date.now()+15000)})};
+        return (S.get('think','ahead')==='ahead'&&item.after===undefined?waitAhead(item):Promise.resolve(item.after||'')).then(function(a){item.after=a||'';if(item.after)dbg('AHEAD '+item.after.slice(0,70));return groqEA(src,prevItem,item,Date.now()+(tryN?10000:6000)) /* v178 */})};
       var tryN=0,again=function(e){if(!running||e.stale||e.kind==='credit'||e.kind==='key'||/stopped|no translator/.test(e.message))throw e;tryN++;if(tryN>6||Date.now()-item.t0>30000)throw e;dbg('TRANSLATE hiccup ('+e.message+'), trying the same sentence again (try '+(tryN+1)+')');if(tryN===2)serviceDown('claudenet',navigator.onLine===false?'TRANSLATION PAUSED: no internet on this device.':'TRANSLATION PAUSED: Claude is not answering. Sentences are kept and shown when it returns.');return new Promise(function(x){setTimeout(x,Math.min(2500*tryN,6000))}).then(once).catch(again)};
       return once().catch(again);
     }).then(function(out){
