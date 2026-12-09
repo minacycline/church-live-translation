@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v173">
+<meta name="build" content="v174">
 <base href="../../">
 <meta name="view" content="admin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -553,6 +553,9 @@ body.running #en p .draft{opacity:1}
 /* v172 (Mina 2026-12-03): the box color tells which page you are on. Arabic to English (English words) = yellow, English to Arabic (Arabic words) = light blue. The color follows the direction, so it changes the moment the switch button is tapped. Supersedes v171 (both light blue) and the v170 per-line color */
 body.running.ea #en #cbox{background:#bae6fd;color:#0b1220}
 body.running.ea #en #cbox .ref{color:#1e3a8a}
+/* v174: the note in the box between Start and the first sentence (both languages, smaller and softer than a caption) */
+body.running #en #cbox .bx .bw{display:flex;flex-direction:column;align-items:center;gap:.35em;font-size:.62em;font-weight:600;line-height:1.3;opacity:.8}
+body.running #en #cbox .bx .bw .bw2{font-size:.8em}
 </style>
 <main>
   <div id="en"></div>
@@ -1033,8 +1036,24 @@ body.running.ea #en #cbox .ref{color:#1e3a8a}
   var DOTTIP=-1,MICDOT={ok:null,msg:'Microphone not tested yet. Tap this dot to test it.',busy:false};
   // the fourth dot is the microphone: grey until tested; a tap listens for about 3 seconds and says what it heard
   // v162: the button only asks the device to open the microphone and closes it again. Silence is never a failure, and the button is redrawn here, not through render() (render does nothing once captions are on the screen)
-  async function micOpenQuick(){var st=null;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})}catch(e){return [false,micMsg(e)+' Then check again.']}
-    try{st.getTracks().forEach(function(t){t.stop()})}catch(e){}return [true,'Microphone is open']}
+  // v174: Mina 2026-12-09: on an iPhone the microphone sometimes took 7 to 14 s to open after Start, and every word said in that time was lost.
+  // The microphone button now opens the microphone with the same settings Start uses and KEEPS it open, so Start can begin listening at once.
+  // It is let go after 20 minutes without Start, when the page is hidden (it comes back by itself when the page is shown again), and when the page is closed.
+  var PREMIC={st:null,mode:'',at:0,t:0,was:false};
+  function micWant(mode){var direct=mode!=='room';return {audio:{echoCancellation:!direct,noiseSuppression:!direct,autoGainControl:!direct,channelCount:1}}}
+  function premicLive(st){try{return !!st&&st.getTracks().some(function(t){return t.readyState==='live'})}catch(e){return false}}
+  function premicDrop(why){clearTimeout(PREMIC.t);var st=PREMIC.st;PREMIC.st=null;if(!st)return;try{st.getTracks().forEach(function(t){t.stop()})}catch(e){}if(why)try{dbg('MIC kept open on the start screen is let go: '+why)}catch(e){}}
+  function premicTake(mode){var st=PREMIC.st;if(!st)return null;if(PREMIC.mode!==mode||!premicLive(st)){premicDrop('it can no longer be used');return null}clearTimeout(PREMIC.t);PREMIC.st=null;PREMIC.was=false;return st}
+  async function micOpenQuick(){var mode=S.get('micMode','room'),st=null;
+    if(premicLive(PREMIC.st)&&PREMIC.mode===mode)return [true,'Microphone is open'];premicDrop('');
+    try{st=await navigator.mediaDevices.getUserMedia(micWant(mode==='tab'?'room':mode))}catch(e){return [false,micMsg(e)+' Then check again.']}
+    if(mode==='tab'||running||document.hidden){try{st.getTracks().forEach(function(t){t.stop()})}catch(e){}return [true,'Microphone is open']}
+    PREMIC.st=st;PREMIC.mode=mode;PREMIC.at=Date.now();PREMIC.was=true;PREMIC.t=setTimeout(function(){PREMIC.was=false;premicDrop('Start was not pressed for 20 minutes')},20*60000);
+    return [true,'Microphone is open']}
+  document.addEventListener('visibilitychange',function(){try{
+    if(document.hidden){if(PREMIC.st){var w=PREMIC.was;premicDrop('the page was hidden');PREMIC.was=w}return}
+    if(PREMIC.was&&!PREMIC.st&&!running&&MICDOT.ok===true)micOpenQuick().then(function(r){if(r[0])dbg('MIC opened again on the start screen after the page came back')},function(){})}catch(e){}});
+  window.addEventListener('pagehide',function(){try{PREMIC.was=false;premicDrop('')}catch(e){}});
   function micDotTest(){if(MICDOT.busy||running)return;MICDOT.busy=true;DOTTIP=3;micBtnSet();readyRefresh();
     micOpenQuick().then(function(r){MICDOT={ok:!!r[0],msg:r[1],busy:false}},function(){MICDOT={ok:false,msg:'The microphone could not be opened on this device',busy:false}}).then(function(){dbg('MIC DOT '+(MICDOT.ok?'ok ':'FAIL ')+MICDOT.msg);DOTTIP=3;micBtnSet();readyRefresh()})}
   function micBtnSet(){var b=document.getElementById('micBtn');if(!b)return;try{document.body.classList.toggle('micok',MICDOT.ok===true)}catch(e){} // v167: on the test pages Start takes the microphone button's place once it is open
@@ -1139,6 +1158,12 @@ body.running.ea #en #cbox .ref{color:#1e3a8a}
     if(now-relAt>=need){UNITS.push(PEND.shift());relAt=now;if(UNITS.length>40)UNITS.splice(0,UNITS.length-40);if(PEND.length)relTimer=setTimeout(render,Math.max(2500,Math.round(unitDwell(UNITS[UNITS.length-1])*(PEND.length>2?0.7:1)))+30)}
     else relTimer=setTimeout(render,need-(now-relAt)+30);
   }
+  // v174: from the moment Start is pressed the box shows, in both languages (the language being shown first): "Opening the microphone, please wait" while the microphone opens,
+  // then "Listening" until the first sentence arrives. Before, the screen stayed empty until the first translation, so nobody could tell if it was working.
+  var BOXWAIT='',BOXWAIT_T=0,BOXWAIT_TXT={mic:['Opening the microphone, please wait\u2026','\u062c\u0627\u0631\u064d \u0641\u062a\u062d \u0627\u0644\u0645\u064a\u0643\u0631\u0648\u0641\u0648\u0646\u060c \u064a\u0631\u062c\u0649 \u0627\u0644\u0627\u0646\u062a\u0638\u0627\u0631\u2026'],listen:['Listening\u2026','\u062c\u0627\u0631\u064d \u0627\u0644\u0627\u0633\u062a\u0645\u0627\u0639\u2026']};
+  function boxWaitHtml(k){var t=BOXWAIT_TXT[k]||BOXWAIT_TXT.listen,ea=typeof DIR!=='undefined'&&DIR==='ea',a=ea?t[1]:t[0],b=ea?t[0]:t[1];
+    return '<span class="bt bw"><span class="bw1" dir="'+(ea?'rtl':'ltr')+'">'+a+'</span><span class="bw2" dir="'+(ea?'ltr':'rtl')+'">'+b+'</span></span>'}
+  function boxWait(k){clearTimeout(BOXWAIT_T);if(BOXWAIT===k)return;BOXWAIT=k;try{if(running)render()}catch(e){}}
   function renderBox(){
     var hist=$('hist'),box=$('cbox');
     if(!hist||!box||hist.parentNode!==enEl){enEl.innerHTML='';hist=document.createElement('div');hist.id='hist';box=document.createElement('div');box.id='cbox';enEl.appendChild(hist);enEl.appendChild(box);
@@ -1159,9 +1184,9 @@ body.running.ea #en #cbox .ref{color:#1e3a8a}
         el.style.height=Math.ceil(el.firstChild.offsetHeight*HR)+'px';requestAnimationFrame(function(){requestAnimationFrame(function(){el.classList.remove('in')})});setTimeout(function(){el.classList.remove('in')},400)}});
     if(!histSame)past.forEach(function(l){var el=document.getElementById('h'+l.id),b=before['h'+l.id];if(!el||b===undefined)return;var d=b-el.getBoundingClientRect().top;if(Math.abs(d)<1)return;
       el.style.transition='none';el.style.transform='translateY('+d+'px)';void el.offsetHeight;el.style.transition='';el.style.transform=''});
-    var want=cur?cur.id:(dotsOn?'dots':'');
+    var want=cur?cur.id:(BOXWAIT==='mic'?'w-mic':(dotsOn?'dots':(BOXWAIT?'w-'+BOXWAIT:''))); // v174: the box is there from Start, with a short note until the first sentence
     if(box.dataset.id!==want){var prevId=box.dataset.id,oldBx=box.lastElementChild,oldR=null,oldF=0,glide=null;
-      if(oldBx&&prevId&&prevId!=='dots'){var ot=oldBx.querySelector('.bt');if(ot){oldR=ot.getBoundingClientRect();oldF=parseFloat(getComputedStyle(oldBx).fontSize)||0}}
+      if(oldBx&&prevId&&prevId!=='dots'&&prevId.indexOf('w-')!==0){var ot=oldBx.querySelector('.bt');if(ot){oldR=ot.getBoundingClientRect();oldF=parseFloat(getComputedStyle(oldBx).fontSize)||0}}
       glide=oldR?document.getElementById('h'+prevId):null;var hi=glide?glide.querySelector('.hi'):null,ROLL='transform 1s cubic-bezier(.45,0,.2,1)';
       // v90: conveyor. The sentence rolls up out of the top of the box and carries straight on into the history, shrinking as it goes, while the next one rolls in from below. One continuous movement.
       if(hi&&oldR){var dy=oldR.top-hi.getBoundingClientRect().top,ot2=oldBx.querySelector('.bt');
@@ -1171,7 +1196,7 @@ body.running.ea #en #cbox .ref{color:#1e3a8a}
         oldBx.classList.add('roll');(function(g){setTimeout(function(){g.style.transition=''},1100)})(hi)}
       box.dataset.id=want;
       Array.prototype.slice.call(box.children).forEach(function(el){if(!el.classList.contains('out')){el.classList.add('out');setTimeout(function(){el.remove()},el.classList.contains('roll')?1080:520)}});
-      if(want){var sp=document.createElement('div');sp.className='bx in'+(hi&&cur?' rollin':'');sp.innerHTML=cur?'<span class="bt" dir="auto">'+unitHtml(cur)+'</span>':DOTS;if(cur)sp.classList.add(/[\u0600-\u06FF]/.test(cur.t)?'arL':'enL'); /* v170: each line keeps its own language's direction and box color, also right after a switch */box.appendChild(sp);void sp.offsetHeight;setTimeout(function(){sp.classList.remove('in')},30)}}
+      if(want){var sp=document.createElement('div');sp.className='bx in'+(hi&&cur?' rollin':'');sp.innerHTML=cur?'<span class="bt" dir="auto">'+unitHtml(cur)+'</span>':(want.indexOf('w-')===0?boxWaitHtml(want.slice(2)):DOTS);if(cur)sp.classList.add(/[\u0600-\u06FF]/.test(cur.t)?'arL':'enL'); /* v170: each line keeps its own language's direction and box color, also right after a switch */box.appendChild(sp);void sp.offsetHeight;setTimeout(function(){sp.classList.remove('in')},30)}}
     BIGLIVE='';lagShow();
     SHARE.rows=UNITS.slice(-3).map(function(l){return {r:l===cur?'cur':'prev',t:l.t,d:'',ref:l.ref||'',f:0}});shareQueue();
     if(txId)txSave(false);
@@ -3213,18 +3238,27 @@ body.running.ea #en #cbox .ref{color:#1e3a8a}
         askTap(function(){try{c.resume().then(ok,ok)}catch(e){ok()}},'This device needs one touch before it can listen.');},2500);
     });
   }
+  var MICT0=0; // v174: when Start was pressed, until the first sound arrives
   async function startWhisper(retrying,mediaEl){
     var mode=S.get('micMode','room'),direct=mode!=='room';
     if(mediaEl)return startReplayAudio(mediaEl);
     if(mode==='tab')return startTabAudio();
-    var pre=new (window.AudioContext||window.webkitAudioContext)(); // created inside the tap so iOS allows sound; recreated after the mic is open so the rate matches
-    try{if(pre.state==='suspended')pre.resume()}catch(e){}
-    try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:!direct,noiseSuppression:!direct,autoGainControl:!direct,channelCount:1}})}
-    catch(e){try{pre.close()}catch(e2){}if(retrying){dbg('mic open failed on retry: '+(e&&e.name));return false}running=false;ui();setStatus(micMsg(e));return false}
-    try{pre.close()}catch(e){}
+    // v174: each step of opening the sound is timed in the log (MIC ...), so a slow start shows which step was slow
+    var t0=Date.now(),kept=retrying?null:premicTake(mode);
+    if(kept){stream=kept;dbg('MIC already open from the start screen: no wait')}
+    else{
+      var pre=new (window.AudioContext||window.webkitAudioContext)(); // created inside the tap so iOS allows sound; recreated after the mic is open so the rate matches
+      try{if(pre.state==='suspended')pre.resume()}catch(e){}
+      try{stream=await navigator.mediaDevices.getUserMedia(micWant(mode))}
+      catch(e){try{pre.close()}catch(e2){}if(retrying){dbg('mic open failed on retry: '+(e&&e.name));return false}running=false;ui();setStatus(micMsg(e));return false}
+      try{pre.close()}catch(e){}
+      dbg('MIC opened by the device in '+((Date.now()-t0)/1000).toFixed(1)+' s'+((Date.now()-t0)>2000?' (slow: words said meanwhile cannot be heard)':''));
+    }
+    var t1=Date.now();
     ctx=new (window.AudioContext||window.webkitAudioContext)();
     try{if(ctx.state==='suspended')ctx.resume()}catch(e){}
     if(ctx.state==='suspended')await resumeOrAsk(ctx);
+    dbg('MIC sound system ready in '+((Date.now()-t1)/1000).toFixed(1)+' s ('+ctx.state+', '+ctx.sampleRate+' Hz)');
     return wireAudio(ctx.createMediaStreamSource(stream));
   }
   // Test with a sermon playing in another tab (YouTube, a livestream): its sound is taken digitally, no speaker and no microphone
@@ -3285,6 +3319,7 @@ body.running.ea #en #cbox .ref{color:#1e3a8a}
     },1500);
     buf=[];bufLen=0;energy=[];speechSamples=0;sinceVoiceMs=0;chunkMs=0;noiseFloor=LEARN.floor||0.004;peakLvl=0;quietAt=Date.now();lastSpeechAt=Date.now();try{lowReset()}catch(x){}
     proc.onaudioprocess=function(e){if(!ctx)return; // v103: a late sound frame after the microphone closed is ignored
+      if(MICT0){dbg('MIC first sound arrived '+((Date.now()-MICT0)/1000).toFixed(1)+' s after Start');MICT0=0}
       var d=e.inputBuffer.getChannelData(0),sum=0;for(var i=0;i<d.length;i++)sum+=d[i]*d[i];
       var rms=Math.sqrt(sum/d.length),now=Date.now();
       if(paused){audioFrames++;buf=[];bufLen=0;energy=[];chunkMs=0;speechSamples=0;sinceVoiceMs=0;try{meterTick(0,false,now);lowReset()}catch(x){}return}
@@ -3399,8 +3434,11 @@ body.running.ea #en #cbox .ref{color:#1e3a8a}
     running=true;SOUNDMAP={};ui();lastResult=Date.now();DBG=[];DBG0=Date.now();sessionBegan=Date.now();partNo=0;limitTold=false;MISSED=[];setTimeout(function(){try{qFlush()}catch(e){}},8000);if(!txId||Date.now()-(txAll().slice(-1)[0]||{end:0}).end>20*60000){sermonMemo='';memoCount=0}dbg('START ios='+IOS);setStatus('Starting microphone…');txBegin();setTimeout(function(){try{var w0=Date.now();matchOne('الرب راعي فلا يعوزني شيء');fixNames('الرب راعي فلا يعوزني شيء');nameGuesses('الرب راعي فلا يعوزني شيء');dbg('LIBRARY of verses, prayers and names ready in '+(Date.now()-w0)+' ms')}catch(e){}},30); /* v138: built at Start, not when the first sentence arrives */
     sessFirst=true;var early=NO_BACKUP&&useWhisper()&&!!streamEngine()&&!replayEl;
     if(early){try{dgOpen()}catch(e){}try{healthAtStart()}catch(e){}} // v116 warm-up: the live line and the translator start getting ready while the microphone opens
+    MICT0=Date.now();BOXWAIT='';try{render()}catch(e){}clearTimeout(BOXWAIT_T);if(PREMIC.st&&!replayEl)boxWait('listen');else BOXWAIT_T=setTimeout(function(){if(running&&MICT0)boxWait('mic')},700); // v174: the box shows at once; a slow microphone says so
     var ok=useWhisper()?await startWhisper():await startApple();
-    if(!ok){try{dgClose()}catch(e){}return}
+    clearTimeout(BOXWAIT_T);
+    if(!ok){MICT0=0;boxWait('');try{dgClose()}catch(e){}return}
+    boxWait('listen');
     if(early)holdBoot();
     setStatus(useWhisper()?'Listening. Used today: '+Math.round(usedToday()/60)+' min':'Listening (iPad recognizer)');
     loadReadings();if(!early)healthAtStart();
@@ -3416,6 +3454,7 @@ body.running.ea #en #cbox .ref{color:#1e3a8a}
     try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){}
   }
   function stop(){
+    clearTimeout(BOXWAIT_T);BOXWAIT='';MICT0=0;
     running=false;ui();if($('meter')){$('meter').firstChild.style.width='0';$('meter').classList.remove('voice')}if($('sideMeter')){$('sideMeter').firstChild.style.height='0';$('sideMeter').classList.remove('voice');document.body.classList.remove('listening')}clearTimeout(maxTimer);clearTimeout(restartTimer);clearInterval(watchdog);clearInterval(idleTimer);
     try{rec&&rec.stop()}catch(e){}
     try{dgClose()}catch(e){}
@@ -3571,6 +3610,12 @@ body.running.ea #en #cbox .ref{color:#1e3a8a}
   function repHide(){var sent=false;try{sent=hideSend()}catch(e){}if(!sent)repSafeNow()}
   window.addEventListener('pagehide',repHide);
   document.addEventListener('visibilitychange',function(){if(document.hidden)repHide();else partsToQueue()});
+  // v174: after Stop the closing screen kept the microphone for 2 minutes (for Return). If the page is hidden or closed in that time, the service now ends at once
+  // and the microphone is let go, so another tab or app that opens the microphone does not have to wait for it (seen 2026-12-09: 7 to 14 s waits for the microphone).
+  // This runs after the report above has been sent. Return afterwards shows the last captions without listening, as it did after the 2 minutes.
+  function softLeave(why){try{if(!softOn||!running||replayEl)return;softOn=false;clearTimeout(softT);dbg('STOP final: '+why+' after Stop, the microphone is let go');stop()}catch(e){}}
+  document.addEventListener('visibilitychange',function(){if(document.hidden)softLeave('the page was hidden')});
+  window.addEventListener('pagehide',function(){softLeave('the page was closed')});
   function reportSend(began,test,snap){
     if(!CLAUDE_PROXY||!began)return; // v103: every session is reported, short ones too (the sheet marks them as short)
     var body;try{body=reportFit(reportBuild(began,test,snap))}catch(e){dbg('REPORT could not be built: '+e.message);try{localStorage.setItem('reportsLost',String((+localStorage.getItem('reportsLost')||0)+1))}catch(x){}return}
