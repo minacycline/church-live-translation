@@ -3,7 +3,7 @@
 import asyncio, functools, http.server, json, os, re, shutil, sys, tempfile, threading, time
 from playwright.async_api import async_playwright
 PAGE = sys.argv[1] if len(sys.argv) > 1 else "test/index.html"
-EXPORT = ("window.__h={fix:function(t){return applyFixes(fixNames(cleanHeard(t,true)))},terms:function(){return sxStart().context.terms},"
+EXPORT = ("window.__h={premic:function(){return PREMIC},boxWait:function(){return BOXWAIT},fix:function(t){return applyFixes(fixNames(cleanHeard(t,true)))},terms:function(){return sxStart().context.terms},"
  "ctxLen:function(){return JSON.stringify(sxStart().context).length},sxMessage:function(m){return sxMessage(m,DG.ws)},onFinal:onFinal,"
  "lines:function(){return lines},DG:DG,setSX:function(x){SX=x},dbg:function(){return DBG.slice()},run:function(v){running=v;DBG0=Date.now()},state:function(){return (running?1:0)+(paused?2:0)},low:{tick:lowTick,reset:lowReset},began:function(v){if(v!==undefined)sessionBegan=v;return sessionBegan},cy:{date:copticDate,seasons:churchSeasons,terms:dateTerms,note:dateNote,saints:saintNames,month:monthRepair},safe:function(a,b){return fixSafe(a,b,'')},gloss:function(a){return groqGlossary(a,'')},dir:function(d){applyDir(d,true)},sw:function(){switchDir();return {dir:DIR,n:DIRSW_N,p:paused}},swBtn:function(){var b=document.getElementById('dirSw');return {show:getComputedStyle(b).display!=='none',a:document.getElementById('dirSwA').textContent,cls:b.className}},ui:function(){ui()},cfg:function(){return sxStart()},glossEA:function(t){return glossEA(t)},brk:function(t){return sxBreakEn(t.split(/(?= )/).map(function(w){return [w,0.9]}))},hold:function(t){holdNote(t);var g=document.getElementById('liveTag');return {a:document.getElementById('liveTagA').textContent,b:document.getElementById('liveTagB').textContent,weak:g.classList.contains('weak'),bshow:getComputedStyle(document.getElementById('liveTagB')).display}},sysEA:function(){return SYS_EA},verseEA:function(t){var v=verseEA(t);return v?v.r:''},picked:function(){return {dir:DIR,set:DIRSET,shown:!document.getElementById('dirPick').hidden&&!document.body.classList.contains('dirset'),go:getComputedStyle(document.getElementById('go')).display!=='none',mic:getComputedStyle(document.getElementById('micBtn')).display!=='none',on:document.getElementById('dirEA').className,ea:document.body.classList.contains('ea'),rtl:document.getElementById('en').getAttribute('dir'),tag:document.getElementById('liveTagA').textContent,close:document.getElementById('closingLine').textContent}}};")
 M = {"delay": 0.3, "fail_until": 0, "replies": [], "n": 0, "part": 0}
@@ -49,6 +49,22 @@ SC = {
             "en": "Today my beloved we want to talk about love, the love that God taught us, and which must be in our hearts every day, not only in church, but at home and at work and with all the people around us."},
 }
 LONG = " ".join((w + ("،" if i % 7 == 6 else "") + (". <end>" if i % 23 == 22 else "")) for i, w in enumerate(("النهارده يا أحبائي عايزين نتكلم عن المحبة اللي ربنا علمها لنا في حياتنا كل يوم".split()) * 6))
+MICT = r"""async()=>{const H=window.__h,$=i=>document.getElementById(i),w=ms=>new Promise(r=>setTimeout(r,ms)),o={},box=()=>{const b=$('cbox');return b?b.textContent.trim():null};
+ let calls=0,stopped=0,hid=false;Object.defineProperty(document,'hidden',{get:()=>hid,configurable:true});const hide=v=>{hid=v;document.dispatchEvent(new Event('visibilitychange'))};
+ const mk=()=>{const c=new AudioContext(),os=c.createOscillator(),d=c.createMediaStreamDestination();os.connect(d);os.start();const st=d.stream;st.getTracks().forEach(t=>{const s0=t.stop.bind(t);t.stop=()=>{stopped++;s0()}});return st};
+ let delay=2500;navigator.mediaDevices.getUserMedia=async()=>{calls++;await w(delay);return mk()};
+ try{$('gateScr').style.display='none'}catch(e){}
+ $('dirAE').click();await w(300);o.micBtnShown=getComputedStyle($('micBtn')).display!=='none';
+ $('go').click();await w(150);o.boxAt0=box();await w(900);o.boxSlow=box();await w(2400);o.boxOpen=box();o.st1=H.state();o.calls1=calls;
+ o.log1=H.dbg().filter(l=>/^[\d.]+s MIC/.test(l)||/MIC /.test(l));
+ $('go').click();await w(400);o.closing=!$('closing').hidden;hide(true);await w(300);o.stAfterHide=H.state();o.stopped=stopped;hide(false);await w(300);
+ $('closeNew').click();await w(300);$('dirEA').click();await w(300);delay=300;
+ const c0=calls;$('micBtn').click();await w(1000);o.premic=!!H.premic().st;o.callsBtn=calls-c0;
+ const s0=stopped;hide(true);await w(200);o.hidRel=!H.premic().st&&stopped-s0===1;hide(false);await w(1000);o.backOpen=!!H.premic().st&&calls-c0===2;
+ const c1=calls,t0=performance.now();$('go').click();await w(200);o.boxFast=box();o.st2=H.state();await w(800);o.callsStart=calls-c1;
+ o.log2=H.dbg().filter(l=>/MIC /.test(l));o.premicAfter=!!H.premic().st;
+ return o}
+"""  # v174: a slow microphone, the box from Start, the microphone kept open from the button, and letting it go
 async def main():
     site = tempfile.mkdtemp()
     for f in os.listdir("."):
@@ -265,6 +281,13 @@ async def main():
         await pg.touchscreen.tap(xy[0], xy[1]); await pg.wait_for_timeout(150); t2 = await pg.evaluate(look)
         await pg.touchscreen.tap(xy[0], xy[1]); await pg.wait_for_timeout(400); t3 = await pg.evaluate(look); await cx.close()
         check("faded buttons on a phone: the first tap only brings them back, a quick second tap presses Pause", t1["idle"] and t2["st"] == 1 and not t2["idle"] and t3["st"] == 3, [t1, t2, t3])
+        # v174: Mina 2026-12-09: words were lost while the microphone took 7 to 14 s to open and the screen showed no box
+        pg = await page(); x = await pg.evaluate(MICT); await pg.close()
+        check("slow microphone: the box is on the screen from Start and says the microphone is opening", x["boxAt0"] is not None and x["boxSlow"].startswith("Opening the microphone") and x["st1"] == 1, x)
+        check("slow microphone: the log times each step of opening the sound", any("MIC opened by the device in 2." in l for l in x["log1"]) and any("MIC sound system ready" in l for l in x["log1"]) and any("MIC first sound arrived" in l for l in x["log1"]), x["log1"])
+        check("after Stop, hiding the page ends the service and lets go of the microphone", x["closing"] and x["stAfterHide"] == 0 and x["stopped"] >= 1, x)
+        check("microphone button keeps the microphone open; let go when the page is hidden and opened again when it comes back", x["premic"] and x["callsBtn"] == 1 and x["hidRel"] and x["backOpen"], x)
+        check("Start after the microphone button listens at once, no second opening, box says Listening (Arabic first for English to Arabic)", x["callsStart"] == 0 and x["st2"] == 1 and x["boxFast"].startswith("جارٍ الاستماع") and any("MIC already open" in l for l in x["log2"]) and not x["premicAfter"], x)
         check("no page errors", not errs, errs[:3]); await b.close()
     srv.shutdown(); print("\n%d failed" % len(FAILS) if FAILS else "\nall passed"); sys.exit(1 if FAILS else 0)
 asyncio.run(main())
