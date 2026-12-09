@@ -27,8 +27,8 @@
       try{pre.close()}catch(e){}
       dbg('MIC opened by the device in '+((Date.now()-t0)/1000).toFixed(1)+' s'+((Date.now()-t0)>2000?' (slow: words said meanwhile cannot be heard)':''));
     }
-    var t1=Date.now();
-    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    var t1=Date.now(),kc=kept?premicTakeCtx():null;
+    if(kc){ctx=kc;dbg('MIC sound system already made at the microphone tap ('+ctx.state+')')}else{try{var oc=premicTakeCtx();oc&&oc.close()}catch(e){}ctx=new (window.AudioContext||window.webkitAudioContext)()} // v177
     try{if(ctx.state==='suspended')ctx.resume()}catch(e){}
     if(ctx.state==='suspended')await resumeOrAsk(ctx);
     dbg('MIC sound system ready in '+((Date.now()-t1)/1000).toFixed(1)+' s ('+ctx.state+', '+ctx.sampleRate+' Hz)');

@@ -45,15 +45,21 @@
   // v174: Mina 2026-12-09: on an iPhone the microphone sometimes took 7 to 14 s to open after Start, and every word said in that time was lost.
   // The microphone button now opens the microphone with the same settings Start uses and KEEPS it open, so Start can begin listening at once.
   // It is let go after 20 minutes without Start, when the page is hidden (it comes back by itself when the page is shown again), and when the page is closed.
-  var PREMIC={st:null,mode:'',at:0,t:0,was:false};
+  var PREMIC={st:null,mode:'',at:0,t:0,was:false,ctx:null};
   function micWant(mode){var direct=mode!=='room';return {audio:{echoCancellation:!direct,noiseSuppression:!direct,autoGainControl:!direct,channelCount:1}}}
   function premicLive(st){try{return !!st&&st.getTracks().some(function(t){return t.readyState==='live'})}catch(e){return false}}
-  function premicDrop(why){clearTimeout(PREMIC.t);var st=PREMIC.st;PREMIC.st=null;if(!st)return;try{st.getTracks().forEach(function(t){t.stop()})}catch(e){}if(why)try{dbg('MIC kept open on the start screen is let go: '+why)}catch(e){}}
+  function premicDrop(why){clearTimeout(PREMIC.t);var st=PREMIC.st,pc=PREMIC.ctx;PREMIC.st=null;PREMIC.ctx=null;if(pc)try{pc.close()}catch(e){}if(!st)return;try{st.getTracks().forEach(function(t){t.stop()})}catch(e){}if(why)try{dbg('MIC kept open on the start screen is let go: '+why)}catch(e){}}
   function premicTake(mode){var st=PREMIC.st;if(!st)return null;if(PREMIC.mode!==mode||!premicLive(st)){premicDrop('it can no longer be used');return null}clearTimeout(PREMIC.t);PREMIC.st=null;PREMIC.was=false;return st}
+  // v177: the sound system is also made ready at the microphone tap (it took about 1 s at Start on his iPhone, 2026-12-09). Same order Start always used:
+  // a first sound system is opened inside the tap so the iPhone allows sound, then the real one is made after the microphone opens so the rates match.
+  function premicTakeCtx(){var c=PREMIC.ctx;PREMIC.ctx=null;return c&&c.state!=='closed'?c:null}
   async function micOpenQuick(){var mode=S.get('micMode','room'),st=null;
     if(premicLive(PREMIC.st)&&PREMIC.mode===mode)return [true,'Microphone is open'];premicDrop('');
-    try{st=await navigator.mediaDevices.getUserMedia(micWant(mode==='tab'?'room':mode))}catch(e){return [false,micMsg(e)+' Then check again.']}
+    var pre=null;if(mode!=='tab'&&!running)try{pre=new (window.AudioContext||window.webkitAudioContext)();if(pre.state==='suspended')pre.resume()}catch(e){pre=null}
+    try{st=await navigator.mediaDevices.getUserMedia(micWant(mode==='tab'?'room':mode))}catch(e){try{pre&&pre.close()}catch(x){}return [false,micMsg(e)+' Then check again.']}
+    try{pre&&pre.close()}catch(e){}
     if(mode==='tab'||running||document.hidden){try{st.getTracks().forEach(function(t){t.stop()})}catch(e){}return [true,'Microphone is open']}
+    try{var pc=new (window.AudioContext||window.webkitAudioContext)();if(pc.state==='suspended')pc.resume().catch(function(){});PREMIC.ctx=pc}catch(e){PREMIC.ctx=null}
     PREMIC.st=st;PREMIC.mode=mode;PREMIC.at=Date.now();PREMIC.was=true;PREMIC.t=setTimeout(function(){PREMIC.was=false;premicDrop('Start was not pressed for 20 minutes')},20*60000);
     return [true,'Microphone is open']}
   document.addEventListener('visibilitychange',function(){try{
