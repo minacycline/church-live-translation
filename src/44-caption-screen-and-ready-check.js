@@ -54,6 +54,7 @@
   // a first sound system is opened inside the tap so the iPhone allows sound, then the real one is made after the microphone opens so the rates match.
   function premicTakeCtx(){var c=PREMIC.ctx;PREMIC.ctx=null;return c&&c.state!=='closed'?c:null}
   async function micOpenQuick(){var mode=S.get('micMode','room'),st=null;
+    if(mode==='tab')return [true,'Ready to listen to a tab']; // v184: listening to another tab needs no microphone (a computer with none, like the mini, stopped here)
     if(premicLive(PREMIC.st)&&PREMIC.mode===mode)return [true,'Microphone is open'];premicDrop('');
     var pre=null;if(mode!=='tab'&&!running)try{pre=new (window.AudioContext||window.webkitAudioContext)();if(pre.state==='suspended')pre.resume()}catch(e){pre=null}
     try{st=await navigator.mediaDevices.getUserMedia(micWant(mode==='tab'?'room':mode))}catch(e){try{pre&&pre.close()}catch(x){}return [false,micMsg(e)+' Then check again.']}
