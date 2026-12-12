@@ -204,8 +204,8 @@
     async function finishNew(o){
       if(Array.isArray(o.fixes))o.fixes.slice(0,4).forEach(function(fx){if(Array.isArray(fx)&&fx.length===2&&learnFix(String(fx[0]),String(fx[1]),ar,o.new)&&item)item.fixes=(item.fixes||[]).concat([fx[0]+' \u2192 '+fx[1]])});
       var en1=o.new.trim();
-      var unk=(Array.isArray(o.unknown)?o.unknown:[]).map(String);if(Array.isArray(o.fixes))o.fixes.slice(0,4).forEach(function(fx){if(Array.isArray(fx)&&fx.length===2)String(fx[0]).split(/\s+/).forEach(function(w){if(w&&unk.indexOf(w)<0)unk.push(w)})}); // v150: a word the translator swapped for a guess is checked too, it rarely lists a word as unknown
-      if(unk.length&&en1){if(Array.isArray(o.unknown)&&o.unknown.length)dbg('UNKNOWN word(s): '+o.unknown.slice(0,3).join(' '));try{var en2=await nameBySound(ar,en1,unk,deadline,ctxItems.slice(-2).map(function(l){return l.en}).join(' '));if(en2)en1=en2}catch(e){dbg('NAME by sound failed: '+e.message)}} // v149
+      var unk=(Array.isArray(o.unknown)?o.unknown:[]).map(String);if(Array.isArray(o.fixes))o.fixes.slice(0,4).forEach(function(fx){if(!Array.isArray(fx)||fx.length!==2)return;var aw=String(fx[0]).split(/\s+/),bw2=String(fx[1]).split(/\s+/),ix=nameIdx();aw.forEach(function(w,i){var t=normAr(bw2[i]||'');if(w&&t&&normAr(w)!==t&&ix.map[t]&&unk.indexOf(w)<0)unk.push(w)})}); // v150; v180: only a word the translator swapped for a NAME, word by word: a word the translator swapped for a guess is checked too, it rarely lists a word as unknown
+      if(unk.length&&en1){if(Array.isArray(o.unknown)&&o.unknown.length)dbg('UNKNOWN word(s): '+o.unknown.slice(0,3).join(' '));try{var en2=await nameBySound(ar,en1,unk,deadline,ctxItems.slice(-2).map(function(l){return l.en}).join(' '),Array.isArray(o.unknown)?o.unknown:[]);if(en2)en1=en2}catch(e){dbg('NAME by sound failed: '+e.message)}} // v149
       return en1;
     }
     var first=await Promise.race([fullP.then(function(res){return {res:res}}),earlyP.then(function(o){return {o:o}})]);

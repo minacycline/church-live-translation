@@ -1,5 +1,6 @@
   // v110: English said fast used to come out in blocks of 26 words that could cut a word in half ("their l" / "ove for us"). A finished English sentence now goes up as soon as the next one has begun,
   // and a long run with no pause is cut at the end of a sentence when there is one, otherwise between whole words, never inside a word.
+  var SXHEAD=false; // v180: the piece being closed is the first half of a sentence cut at a comma; its second half is added into the same box
   function eaOpenPending(h){return typeof DIR!=='undefined'&&DIR==='ea'&&/^\W*in the name of the father\b/i.test(h)&&!/\bamen\b/i.test(h)&&h.split(/\s+/).length<20} // v175: the English opening prayer is not cut before its Amen
   function sxCutAt(tk,forced,nf){
     var acc='',best=-1,lastWord=-1,lat=0,let_=0,i,x;
@@ -66,6 +67,12 @@
     var f=arabic?words:function(s){return String(s||'').toLowerCase().replace(/[^a-z0-9' ]+/g,' ').split(' ').filter(Boolean)};
     var A=f(a),B=f(b),set={},hit=0;if(!A.length)return 0;B.forEach(function(w){set[w]=(set[w]||0)+1});A.forEach(function(w){if(set[w]){hit++;set[w]--}});return hit/A.length;
   }
+  function sxTailCut(tk){ // v180: index of the token that ends the sentence when only 1 or 2 words follow it, else -1
+    var acc='',last=-1;for(var i=0;i<tk.length;i++){acc+=tk[i][0];if(/[.؟!?]["»”']?\s*$/.test(acc))last=i}
+    if(last<0||last>=tk.length-1)return -1;var rest=tk.slice(last+1).map(function(x){return x[0]}).join('').trim();
+    if(!rest||/[.؟!?]/.test(rest))return -1;var n=rest.split(/\s+/).length,head=tk.slice(0,last+1).map(function(x){return x[0]}).join('').trim().split(/\s+/).length;
+    return n<=2&&head>=3&&!/^(آمين|امين|اه|آه|يعني|بس)$/.test(rest)?last:-1;
+  }
   function sxSplit(i){
     var tk=SX.tk||[],h=tk.slice(0,i+1),r=tk.slice(i+1),head=h.map(function(x){return x[0]}).join('').replace(/\s+/g,' ').trim(),rest=r.map(function(x){return x[0]}).join('');
     if(!head||!rest.trim())return false;
@@ -101,7 +108,10 @@
     if(fa&&!end&&SX.tk&&SX.tk.length>3){var ci=sxCutAt(SX.tk,nw>=26,SX.nfAr);if(ci>=0&&sxSplit(ci)){if(tailR)render();return}}
     if(fa&&!end&&SX.tk&&SX.tk.length>3&&(nw>=12||(nw>=8&&SX.t0&&Date.now()-SX.t0>4000))){var be=sxBreakEn(SX.tk);if(be>=0){var ne1=SX.noEn;SX.noEn=true;if(sxSplit(be)){dbg('STREAM long English sentence cut at a natural break ('+nw+' words)');if(tailR)render();return}SX.noEn=ne1}}
     // v136: a long Arabic sentence (a prayer joined by commas) no longer waits for its very end: once it has 10 words or has run 6 s, it closes at a comma, so each clause shows in a few seconds
-    if(fa&&!end&&SX.tk&&SX.tk.length>3&&(nw>=10||(SX.t0&&Date.now()-SX.t0>6000))){var cc=sxCommaAt(SX.tk);if(cc!==-1){var hd=cc===-2?fa:SX.tk.slice(0,cc+1).map(function(x){return x[0]}).join('').replace(/\s+/g,' ').trim();if(sxLibMid(hd))cc=-1} /* v137: a Bible verse or a fixed prayer is never cut in the middle, or its English would be shown twice */if(cc===-2){SX.noEn=true;dbg('STREAM long sentence closed at a comma ('+nw+' words)');sxClose(fa);if(tailR)render();return}if(cc>=0){var ne0=SX.noEn;SX.noEn=true;if(sxSplit(cc)){dbg('STREAM long sentence cut at a comma');if(tailR)render();return}SX.noEn=ne0}}
+    if(fa&&!end&&SX.tk&&SX.tk.length>3&&(nw>=10||(SX.t0&&Date.now()-SX.t0>6000))){var cc=sxCommaAt(SX.tk);if(cc!==-1){var hd=cc===-2?fa:SX.tk.slice(0,cc+1).map(function(x){return x[0]}).join('').replace(/\s+/g,' ').trim();if(sxLibMid(hd))cc=-1} /* v137: a Bible verse or a fixed prayer is never cut in the middle, or its English would be shown twice */if(cc===-2){SX.noEn=true;dbg('STREAM long sentence closed at a comma ('+nw+' words)');SXHEAD=true;sxClose(fa);SXHEAD=false;if(tailR)render();return}if(cc>=0){var ne0=SX.noEn;SX.noEn=true;SXHEAD=true;var okc=sxSplit(cc);SXHEAD=false;if(okc){dbg('STREAM long sentence cut at a comma');if(tailR)render();return}SX.noEn=ne0}}
+    // v180: Mina 2026-12-12: 'قال لي: "... منك." ربك' closed with ربك, the first word of the next sentence ('Your Lord healed you'), stuck on the end, so the next line lost it.
+    // When a piece ends on one or two words after a full stop, those words begin the next sentence: the piece is closed at the stop and they wait for the rest.
+    if(fa&&end&&DIR!=='ea'&&SX.tk&&SX.tk.length>2){var tc=sxTailCut(SX.tk);if(tc>=0){var tail0=SX.tk.slice(tc+1).map(function(x){return x[0]}).join('').trim();if(sxSplit(tc)){dbg('STREAM first word(s) of the next sentence kept for it: '+tail0);var tk0=SX.ar;clearTimeout(SX.tailT);SX.tailT=setTimeout(function(){try{if(SX.ar===tk0&&!SX.nfAr.trim()&&SX.ar.trim())sxClose(SX.ar.replace(/\s+/g,' ').trim())}catch(e){}},3600);if(tailR)render();return}}}
     if(fa&&(end||(nw>=7&&/[.!?؟]\s*$/.test(fa)&&!SX.nfAr.trim()&&!eaOpenPending(fa))||nw>=26)){ // a finished thought: at his pause, at the end of a sentence, or when it is getting long
       // v88: a pause in the middle of a thought must not put a stray piece on the screen ("From."): a piece of one or two words, or one that ends on a joining word, waits up to 3.5 s for the rest
       var dangling=nw<=2||/(^|\s)(من|في|على|إلى|الى|عن|مع|و|أو|ان|أن|إن|اللي|الذي|التي|لكن|بس|يعني|زي|كان|ده|دي|لما|عشان|علشان|حتى|ثم|بعد|قبل)[.،,؟!]*\s*$/.test(fa)||(DIR==='ea'&&/(^|\s)(the|a|an|of|to|in|on|and|or|but|that|which|who|with|for|from|is|are|was|were|be|by|as|at|his|her|our|their|my|your|this|these|because|so|if|when)[.,!?]*\s*$/i.test(fa)); // v163: English joining words too

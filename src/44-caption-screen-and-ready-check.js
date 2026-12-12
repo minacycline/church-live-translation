@@ -157,7 +157,12 @@
     var now=Date.now();
     for(var i=0;i<lines.length;i++){var l=lines[i];if(l.q)continue;
       if(!l.en){if(now-(l.t0||now)<16000)break;continue} // an earlier sentence is still being translated: keep the order (but never wait on it for long)
-      l.q=1;if(!l.id)l.id='l'+(++lineSeq);var pg=boxPages(cleanEn(l.en));
+      l.q=1;if(!l.id)l.id='l'+(++lineSeq);
+      // v180: Mina 2026-12-12 asked for full sentences: a sentence cut at a comma shows its first half at once, and its second half is added into the SAME box when it fits (no roll in between)
+      var pl=i>0?lines[i-1]:null,ju=pl&&pl.cHead?(PEND.length?PEND[PEND.length-1]:(UNITS.length?UNITS[UNITS.length-1]:null)):null;
+      if(ju&&ju.lid===pl.id&&ju.n===1){var e2=cleanEn(l.en),jt=ju.t.replace(/[.]\s*$/,',')+' '+(/^(And|But|So|Then|When|While|Who|Whom|Whose|That|Which|Because|Or|Of|To|In|On|At|With|For|From|As|If|Until|Even|Not|Where|How|What|The|A|An)\b/.test(e2)?e2.charAt(0).toLowerCase()+e2.slice(1):e2),mj=boxMeasure();
+        if(mj&&boxFits(mj,jt)){ju.t=jt;ju.src=jt;ju.lid=l.id;if(l.ref)ju.ref=l.ref;ju.joined=(ju.joined||1)+1;try{dbg('BOX second half added to the same box')}catch(e){}continue}}
+      var pg=boxPages(cleanEn(l.en));
       pg.forEach(function(t,j){PEND.push({id:'u'+(++unitSeq),t:t,ref:j===pg.length-1?(l.ref||''):'',n:pg.length,lid:l.id,src:cleanEn(l.en)})})}
     // two short sentences waiting together share one page
     for(var k=0;k<PEND.length-1;k++){var a=PEND[k],b=PEND[k+1];if(a.n===1&&b.n===1&&!a.ref&&wc(a.t)+wc(b.t)<=16){var mm=boxMeasure();if(mm&&boxFits(mm,a.t+' '+b.t)){a.t=a.t+' '+b.t;a.src=a.t;a.ref=b.ref;PEND.splice(k+1,1);k--}}}
@@ -209,6 +214,7 @@
       box.dataset.id=want;
       Array.prototype.slice.call(box.children).forEach(function(el){if(!el.classList.contains('out')){el.classList.add('out');setTimeout(function(){el.remove()},el.classList.contains('roll')?1080:520)}});
       if(want){var sp=document.createElement('div');sp.className='bx in'+(hi&&cur?' rollin':'');sp.innerHTML=cur?'<span class="bt" dir="auto">'+unitHtml(cur)+'</span>':(want.indexOf('w-')===0?boxWaitHtml(want.slice(2)):DOTS);if(cur)sp.classList.add(/[\u0600-\u06FF]/.test(cur.t)?'arL':'enL'); /* v170: each line keeps its own language's direction and box color, also right after a switch */box.appendChild(sp);void sp.offsetHeight;setTimeout(function(){sp.classList.remove('in')},30)}}
+    else if(cur){var bt0=box.lastElementChild&&!box.lastElementChild.classList.contains('out')?box.lastElementChild.querySelector('.bt'):null,h0=unitHtml(cur);if(bt0&&bt0.textContent.indexOf(cur.t)!==0)bt0.innerHTML=h0} // v180: the second half of a sentence is written into the box already showing its first half
     BIGLIVE='';lagShow();
     SHARE.rows=UNITS.slice(-3).map(function(l){return {r:l===cur?'cur':'prev',t:l.t,d:'',ref:l.ref||'',f:0}});shareQueue();
     if(txId)txSave(false);
