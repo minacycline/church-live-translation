@@ -130,6 +130,7 @@
   <div class="help">Silence is never sent, so it costs nothing. These three stops make sure the app cannot keep counting against the free limit if nobody presses Stop. <span id="usageNote"></span></div>
   <label for="testlive">Live test with a recording</label>
   <input id="testlive" type="file" accept="audio/*,video/*">
+  <div class="tlrange" style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0"><label style="margin:0">From minute <input id="tlFrom" type="number" min="0" step="0.5" value="0" style="width:5em"></label><label style="margin:0">To minute <input id="tlTo" type="number" min="0" step="0.5" placeholder="end" style="width:5em"></label><label style="margin:0">Second look by Sonnet (test link) <select id="sonnet"><option value="on">On</option><option value="off">Off</option></select></label></div>
   <div class="help">Plays the recording out loud in real time through exactly the same hearing and translation as in church, then makes a test report with how many seconds each line took. Send the report and the recording to Claude. Your microphone and the app's learned settings are not touched. Counts toward the daily limit.</div>
   <label for="testfile" style="margin-top:10px">Quick test (whole recording at once)</label>
   <div class="actions"><button id="chkBtn" type="button">Check everything</button> <button id="lrnBtn" type="button">Reset learning</button> <button id="recBtn" type="button">Share last recording</button> <button id="dbgBtn" type="button">Copy debug report</button></div>

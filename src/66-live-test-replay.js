@@ -7,8 +7,12 @@
     await new Promise(function(r){setTimeout(r,running?1500:200)});
     var el=document.createElement('audio');el.preload='auto';el.playsInline=true;el.setAttribute('playsinline','');
     replayUrl=URL.createObjectURL(f);el.src=replayUrl;replayName=f.name||'recording';
+    // v183: Mina 2026-12-12: a long recording can be played from one minute to another (From minute / To minute next to Live test)
+    var tlA=Math.max(0,parseFloat(($('tlFrom')||{}).value)||0)*60,tlB=Math.max(0,parseFloat(($('tlTo')||{}).value)||0)*60;if(tlB&&tlB<=tlA)tlB=0;
+    if(tlA)el.addEventListener('loadedmetadata',function(){try{el.currentTime=Math.min(tlA,Math.max(0,(el.duration||tlA)-1))}catch(e){}},{once:true});
+    if(tlB)el.addEventListener('timeupdate',function tu(){if(el.currentTime>=tlB){el.removeEventListener('timeupdate',tu);try{el.pause()}catch(e){}dbg('LIVE TEST reached minute '+(tlB/60));if(el.onended)el.onended()}});
     lines=[];enEl.innerHTML='';liveEn='';heardCount=0;lastText='';sermonMemo='';memoCount=0;testFixes=[];fixCount=0;
-    running=true;ui();lastResult=Date.now();DBG=[];DBG0=Date.now();sessionBegan=Date.now();MISSED=[];dbg('LIVE TEST START '+replayName+' ios='+IOS);setStatus('Live test: starting…');
+    running=true;ui();lastResult=Date.now();DBG=[];DBG0=Date.now();sessionBegan=Date.now();MISSED=[];dbg('LIVE TEST START '+replayName+' ios='+IOS+((tlA||tlB)?' from minute '+(tlA/60)+(tlB?' to minute '+(tlB/60):' to the end'):'')+' | Sonnet second look '+(sonnetOn()?'on':'off'));setStatus('Live test: starting…');
     replayEl=el;testStart=Date.now();
     var ok=await startWhisper(false,el);
     if(!ok){replayEl=null;running=false;ui();setStatus('Live test could not start');return}
@@ -63,6 +67,8 @@
     if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(function(){})}
     else{var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},2000)}
   };
+  setTimeout(function(){try{if(typeof CFG_NS==='undefined'||CFG_NS!=='test'){['testlive','testfile'].forEach(function(id){var el=$(id);if(!el)return;el.style.display='none';var lb=document.querySelector('label[for="'+id+'"]');if(lb)lb.style.display='none';var nx=el.nextElementSibling;while(nx&&!/^(LABEL|INPUT)$/.test(nx.tagName)){if(/help|tlrange/.test(nx.className))nx.style.display='none';nx=nx.nextElementSibling}})}}catch(e){}},0); // v183: Mina 2026-12-12: recording and tab tests are on the test links only, never the church link
+  try{var snS=$('sonnet');snS.value=S.get('sonnet','on');snS.addEventListener('change',function(){S.set('sonnet',snS.value);dbg('SETTING Sonnet second look '+snS.value)})}catch(e){} // v183: per device, test link only
   $('testlive').addEventListener('change',function(){var f=this.files&&this.files[0];if(!f)return;this.value='';dlg.close();startReplay(f)});
 
   // ---- test with a recording: whole file to Whisper, then each segment through the usual path ----
