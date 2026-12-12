@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v180">
+<meta name="build" content="v185">
 <base href="../">
 <meta name="view" content="admin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -688,6 +688,7 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   <div class="help">Silence is never sent, so it costs nothing. These three stops make sure the app cannot keep counting against the free limit if nobody presses Stop. <span id="usageNote"></span></div>
   <label for="testlive">Live test with a recording</label>
   <input id="testlive" type="file" accept="audio/*,video/*">
+  <div class="tlrange" style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0"><label style="margin:0">From minute <input id="tlFrom" type="number" min="0" step="0.5" value="0" style="width:5em"></label><label style="margin:0">To minute <input id="tlTo" type="number" min="0" step="0.5" placeholder="end" style="width:5em"></label><label style="margin:0">Second look by Sonnet (test link) <select id="sonnet"><option value="on">On</option><option value="off">Off</option></select></label></div>
   <div class="help">Plays the recording out loud in real time through exactly the same hearing and translation as in church, then makes a test report with how many seconds each line took. Send the report and the recording to Claude. Your microphone and the app's learned settings are not touched. Counts toward the daily limit.</div>
   <label for="testfile" style="margin-top:10px">Quick test (whole recording at once)</label>
   <div class="actions"><button id="chkBtn" type="button">Check everything</button> <button id="lrnBtn" type="button">Reset learning</button> <button id="recBtn" type="button">Share last recording</button> <button id="dbgBtn" type="button">Copy debug report</button></div>
@@ -1062,6 +1063,7 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   // a first sound system is opened inside the tap so the iPhone allows sound, then the real one is made after the microphone opens so the rates match.
   function premicTakeCtx(){var c=PREMIC.ctx;PREMIC.ctx=null;return c&&c.state!=='closed'?c:null}
   async function micOpenQuick(){var mode=S.get('micMode','room'),st=null;
+    if(mode==='tab')return [true,'Ready to listen to a tab']; // v184: listening to another tab needs no microphone (a computer with none, like the mini, stopped here)
     if(premicLive(PREMIC.st)&&PREMIC.mode===mode)return [true,'Microphone is open'];premicDrop('');
     var pre=null;if(mode!=='tab'&&!running)try{pre=new (window.AudioContext||window.webkitAudioContext)();if(pre.state==='suspended')pre.resume()}catch(e){pre=null}
     try{st=await navigator.mediaDevices.getUserMedia(micWant(mode==='tab'?'room':mode))}catch(e){try{pre&&pre.close()}catch(x){}return [false,micMsg(e)+' Then check again.']}
@@ -1763,6 +1765,40 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   function limitHit(m){if(limitTold)return;limitTold=true;dbg('DAILY LIMIT '+m);serviceDown('limit','DAILY LIMIT REACHED: '+String(m||'the church server reached its limit for today').replace(/^Daily limit reached:\s*/i,'').slice(0,160));setTimeout(function(){try{if(running)stop()}catch(e){}try{showAlert(problemText+'\n(tap to hide)',false,0,true)}catch(e){}},300)}
   function aiOK(){return NO_BACKUP?(claudeReady()&&Date.now()>claudeBlockedUntil):(!!S.get('groqKey','')&&Date.now()>groqBlockedUntil)}
   var CLAUDE_MODEL='claude-haiku-5-5',claudeBlockedUntil=0,claudeUse={req:0,inTok:0,outTok:0};
+  // v181: Mina 2026-12-12 asked to use both models: Haiku translates every sentence; a risky one (a word it could not understand or had to guess, a word with two meanings that
+  // has fooled it before, English that comes out hostile, a name it changed) gets a second look from Sonnet, whose wording is shown. Since v185 on both links (Mina 2026-12-12); the church server allows Sonnet on both.
+  var SONNET_MODEL='claude-sonnet-5-5',sonnetUse={req:0,inTok:0,outTok:0},SONNET_FORCE=false;
+  var TRICKY_AR='شافاك شفاك شافك شفاه شافعنا شفيعنا شفاعه شفاعتهم القديمه عالميه عالمي حفظوهم ادينا بقالنا'.split(' ');
+  function sonnetOn(){return SONNET_FORCE||(typeof DIR==='undefined'||DIR!=='ea')&&S.get('sonnet','on')!=='off'} // v185: Mina 2026-12-12 "Make it on church link": Sonnet as a backup with a few seconds at most, on both links (Arabic to English)
+  function riskWhy(ar,en,o,named){var w=[],n=normAr(ar).split(' ');
+    if(Array.isArray(o.unknown)&&o.unknown.length)w.push('a word it could not understand');
+    if(Array.isArray(o.fixes)&&o.fixes.length)w.push('a word it had to guess');
+    if(named)w.push('a name it changed');
+    var tw=n.filter(function(x){return TRICKY_AR.indexOf(x)>=0||TRICKY_AR.indexOf(x.replace(/^[وف]/,''))>=0});if(tw.length)w.push('a word with two meanings ('+tw[0]+')');
+    if(/\b(hate|hated|hates|hating|curse|cursed|damn|kill|killed|stupid|idiot|fool|shut up|go away|get out)\b/i.test(en)&&!/\b(hate|curse|kill|fool)\b/i.test(String((typeof sermonMemo!=='undefined'&&sermonMemo)||'')))w.push('English that sounds hostile');
+    return w}
+  function arTricky(ar){var n=normAr(ar).split(' ');return n.filter(function(x){return TRICKY_AR.indexOf(x)>=0||TRICKY_AR.indexOf(x.replace(/^[وف]/,''))>=0})[0]||''}
+  // v182: one Sonnet request. first = Haiku's English when Sonnet is asked after Haiku (null when both start together); ms = the most Sonnet may take before Haiku's line is kept
+  async function sonnetAsk(msgs,first,why,ms){var t0=Date.now(),m2=msgs.map(function(x){return {role:x.role,content:x.content}});
+    m2[m2.length-1].content+=first?'\n\nA faster model already translated the NEW sentence as: "'+first.replace(/"/g,"'")+'". It is flagged for a second look because of '+why.join(', ')+'. Translate the NEW sentence yourself, carefully, with the rules above: keep the first translation where it is right, correct what is wrong, and leave out words that were plainly misheard rather than guess. Reply with JSON only: {"new":"..."}':'\n\nThis sentence holds a word with two meanings ('+why.join(', ')+'). Translate the NEW sentence carefully with the rules above, and leave out words that were plainly misheard rather than guess. Reply with JSON only: {"new":"..."}';
+    var r=await claudeCall(m2,300,0.2,ms,null,SONNET_MODEL);var mm=String(r.text||'').match(/\{[\s\S]*\}/),nw='';if(mm){try{var oo=JSON.parse(mm[0]);if(oo&&typeof oo.new==='string')nw=oo.new.trim()}catch(e){}}
+    var u=r.usage||{};return {nw:nw,s:((Date.now()-t0)/1000).toFixed(1),tk:(u.input_tokens||0)+'/'+(u.output_tokens||0)+' tokens'}}
+  function sonnetOk(en,nw){var a=en.split(/\s+/).length,b=nw.split(/\s+/).length;return !!nw&&!AR.test(nw)&&b<=a*2+4&&b>=Math.max(1,a*0.4-2)}
+  var SONNET_CAP=2500,SONNET_WAIT=1500; // v182: Mina 2026-12-12 worried about speed: Sonnet asked after Haiku gets 2.5 s at most; Sonnet started together with Haiku gets 1.5 s more once Haiku is done; otherwise Haiku's line shows
+  async function secondLook(ar,en,o,msgs,deadline,named,early){
+    if(!sonnetOn()||!en)return en;
+    if(early){var t1=Date.now(),res=await Promise.race([early.p.then(function(x){return x},function(e){return {err:e}}),new Promise(function(r){setTimeout(function(){r(null)},SONNET_WAIT)})]);
+      if(!res){dbg('SONNET (started with Haiku: '+early.why+') not back '+(SONNET_WAIT/1000)+' s after Haiku, Haiku kept');return en}
+      if(res.err||!sonnetOk(en,res.nw)){dbg('SONNET (started with Haiku: '+early.why+') '+(res.err?'failed':'unusable')+', Haiku kept');return en}
+      dbg('SONNET (started with Haiku: '+early.why+') '+(res.nw===en?'same as Haiku':'changed it')+', '+res.s+' s in all, waited '+((Date.now()-t1)/1000).toFixed(1)+' s after Haiku, '+res.tk+(res.nw===en?'':': '+en.slice(0,80)+' -> '+res.nw.slice(0,80)));return res.nw}
+    var why=riskWhy(ar,en,o,named);if(!why.length)return en;
+    if(deadline&&Date.now()+SONNET_CAP+500>deadline){dbg('SONNET skipped (no time left): '+why.join(', '));return en}
+    try{var r=await sonnetAsk(msgs,en,why,SONNET_CAP);
+      if(!sonnetOk(en,r.nw)){dbg('SONNET second look ('+why.join(', ')+') unusable, Haiku kept, '+r.s+' s, '+r.tk);return en}
+      dbg('SONNET second look ('+why.join(', ')+') '+(r.nw===en?'kept the same':'changed it')+' in '+r.s+' s, '+r.tk+(r.nw===en?'':': '+en.slice(0,80)+' -> '+r.nw.slice(0,80)));return r.nw}
+    catch(e){dbg('SONNET second look '+(/abort/i.test(String(e&&(e.name||e.message)))?'took over '+(SONNET_CAP/1000)+' s':'failed ('+String(e&&e.message||e).slice(0,60)+')')+', Haiku kept');return en}
+  }
+
   function claudeReady(){return !!S.get('claudeKey','')||!!CLAUDE_PROXY}
   // v94: the Soniox key lives on the church server too. Each time the app opens the live line it asks the server for a short-lived Soniox key,
   // so no device needs a key pasted. A key pasted on a device in the past is used only if the server cannot give one.
@@ -1792,10 +1828,10 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
     if(!end){var ce=new Error('Claude answer was cut off on the way');ce.kind='busy';throw ce}
     return {text:text,usage:u};
   }
-  async function claudeCall(msgs,maxTok,temp,ms,onPartial){
+  async function claudeCall(msgs,maxTok,temp,ms,onPartial,model){ // v181: model = a second, stronger model for one request (the church server allows it on the test link only)
     var sys=msgs.filter(function(m){return m.role==='system'}).map(function(m){return m.content}).join('\n\n'),conv=msgs.filter(function(m){return m.role!=='system'}).map(function(m){return {role:m.role==='assistant'?'assistant':'user',content:String(m.content)}});
     if(!conv.length||conv[0].role!=='user')conv.unshift({role:'user',content:'Translate.'});
-    var body={model:CLAUDE_MODEL,max_tokens:Math.max(64,maxTok||300),messages:conv};if(sys)body.system=sys; /* claude-haiku-5-5 refuses a temperature setting */
+    var body={model:model||CLAUDE_MODEL,max_tokens:Math.max(64,maxTok||300),messages:conv};if(sys)body.system=sys; /* claude-haiku-5-5 refuses a temperature setting */
     var ownKey=S.get('claudeKey',''),st=!!onPartial&&typeof TextDecoder!=='undefined';if(st)body.stream=true;
     // v178: one timer for the whole call, the answer's body included (before, the timer stopped once the first bytes arrived, so a body that stalled half way could hang)
     var ac=typeof AbortController!=='undefined'?new AbortController():null,tm=setTimeout(function(){try{ac&&ac.abort()}catch(e){}},ms||12000),sg=ac?ac.signal:undefined;
@@ -1815,9 +1851,9 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
     else{j=await r.json();txt=cleanLLM(((j.content||[]).filter(function(c){return c.type==='text'}).map(function(c){return c.text}).join('')))} // a server that does not stream answers the old way
     }finally{clearTimeout(tm)}
     alertClear('claudenet');
-    if(j.usage){claudeUse.req++;claudeUse.inTok+=j.usage.input_tokens||0;claudeUse.outTok+=j.usage.output_tokens||0}
+    if(j.usage){claudeUse.req++;claudeUse.inTok+=j.usage.input_tokens||0;claudeUse.outTok+=j.usage.output_tokens||0;if(model){sonnetUse.req++;sonnetUse.inTok+=j.usage.input_tokens||0;sonnetUse.outTok+=j.usage.output_tokens||0}}
     if(!txt)throw new Error('Claude answered with nothing');
-    return {text:txt,model:CLAUDE_MODEL};
+    return {text:txt,model:model||CLAUDE_MODEL,usage:j.usage||null};
   }
   async function chatCall(msgs,maxTok,temp,preferFast,deadline,onPartial){ // returns {text, model}; tries other models when one is busy or gone
     if(NO_BACKUP){ // Claude only: no Groq, ever
@@ -1944,19 +1980,19 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
     var canRevise=prevItem&&prevItem.en&&!prevItem.fixed&&prevItem.dir!=='ea'&&!/^\[/.test(prevItem.en); // with two lanes the previous line may still be in flight: then it is simply not revised
     var g=groqGlossary(ar,prev);
     var earlyGo=null,earlySent=false,earlyP=new Promise(function(r){earlyGo=r});
-    var fullP=chatCall([
+    var MSGS=[
         {role:'system',content:SYS+(sermonMemo?'\n\nWhat the sermon is about so far (use it to choose the right meaning and names): '+sermonMemo:'')+dateNote()+(readingTitle()?'\n\nToday\'s readings in the Coptic lectionary: '+readingTitle():'')+(SAINT_RE.test(normAr(ar+' '+prev))?saintsToday():'')+(S.get('lang','mixed')==='mixed'?'\n\n'+SYS_MIXED.trim():'')+(S.get('notes','')?'\n\nNotes from the church about today:\n'+S.get('notes',''):'')+g+'\n\nThe speech is cut at pauses, so a piece can start or end mid-sentence and a short word may be missing at a cut. Reply with JSON only, the keys in exactly this order, "new" first: {"new":"...","fixes":[["misheard Arabic copied exactly from the NEW sentence","what the speaker most likely said"]],"unknown":["..."]'+(canRevise?',"previous":"..."':'')+'}. "new": the English of the NEW sentence. "fixes": only real mishearings (1-3 words) that you replaced with a similar-sounding church word or name AND that your English actually uses; never a word that already makes sense where it stands, never a style or dialect change, never a negation the speaker did not say, and never a guess for a word you cannot make sense of (that word goes in "unknown"); Arabic only in both parts, one answer each (no slashes, no brackets); [] if none. "unknown": single Arabic words copied exactly from the NEW sentence that are not a real word in Arabic or in the Egyptian dialect and not a name you know, so you cannot tell what was said (usually a name that was misheard). Leave such a word out of "new" (write the sentence without it, with no dots, dash or blank in its place) and never write it in English letters as if it were a name or a place; an ordinary word you understand is never listed; [] if none.'+(canRevise?' "previous" (always the last key): the English of the PREVIOUS sentence, unchanged unless the new sentence shows it was misheard or cut.':'')},
-        {role:'user',content:(ctxItems.length?'Earlier (context only): '+ctxItems.slice(-2).map(function(l){return l.en}).join(' ')+'\n\n':'')+(canRevise?'PREVIOUS sentence (Arabic → English shown):\n'+prevItem.ar+'\n→ '+prevItem.en+'\n\n':'')+'NEW sentence to correct and translate:\n'+ar+(item&&item.after?'\n\nRight AFTER the NEW sentence he goes on to say (context only: use it to understand what the NEW sentence means, and never translate it or put any of it in your answer):\n'+item.after:'')+(item&&item.verse?'\n\nIn the NEW sentence he quotes only PART of a Bible verse'+(item.verse.ref?' ('+item.verse.ref+')':'')+'. The church\'s English for the whole verse is: "'+String(item.verse.b).slice(0,600)+'". Use that wording for the words he actually said, and leave out every part of the verse that is not in the NEW sentence.':'')+(item&&item.unsure?'\n\nThe recognizer was unsure of these words in the NEW sentence: '+item.unsure.join('، ')+'. Do not build the meaning on them: if a church word or name clearly fits there, use it; otherwise leave that part out rather than guess.':'')+(item&&item.sx&&item.sx.split(/\s+/).length>=3?'\n\nThe hearing service also made its own rough English of the NEW sentence directly from the sound: "'+item.sx.replace(/\b(?:uh+|um+|uhm+)\b,?\s*/gi,'').slice(0,400)+'". It is a hint only, often incomplete, clumsy or wrong, so never copy its wording or its fillers, and when it makes no sense ignore it. Never take a name or a place from it that is not in the Arabic text. Use it for one thing: where it has an ordinary English word (fun, busy, stress, a place, a brand) at a spot where the Arabic text has a word that sounds like it, he said that English word, so write it.':'')+(alts&&alts.length?'\n\nA second recognizer heard the same stretch as (it may include a few words from just before; use whichever reading makes sense in a sermon):\n'+alts.join('\n'):'')}],340,0.2,false,deadline,canRevise?function(t){if(!earlySent){var eo=earlyObj(t);if(eo){earlySent=true;earlyGo(eo)}}}:null);
+        {role:'user',content:(ctxItems.length?'Earlier (context only): '+ctxItems.slice(-2).map(function(l){return l.en}).join(' ')+'\n\n':'')+(canRevise?'PREVIOUS sentence (Arabic → English shown):\n'+prevItem.ar+'\n→ '+prevItem.en+'\n\n':'')+'NEW sentence to correct and translate:\n'+ar+(item&&item.after?'\n\nRight AFTER the NEW sentence he goes on to say (context only: use it to understand what the NEW sentence means, and never translate it or put any of it in your answer):\n'+item.after:'')+(item&&item.verse?'\n\nIn the NEW sentence he quotes only PART of a Bible verse'+(item.verse.ref?' ('+item.verse.ref+')':'')+'. The church\'s English for the whole verse is: "'+String(item.verse.b).slice(0,600)+'". Use that wording for the words he actually said, and leave out every part of the verse that is not in the NEW sentence.':'')+(item&&item.unsure?'\n\nThe recognizer was unsure of these words in the NEW sentence: '+item.unsure.join('، ')+'. Do not build the meaning on them: if a church word or name clearly fits there, use it; otherwise leave that part out rather than guess.':'')+(item&&item.sx&&item.sx.split(/\s+/).length>=3?'\n\nThe hearing service also made its own rough English of the NEW sentence directly from the sound: "'+item.sx.replace(/\b(?:uh+|um+|uhm+)\b,?\s*/gi,'').slice(0,400)+'". It is a hint only, often incomplete, clumsy or wrong, so never copy its wording or its fillers, and when it makes no sense ignore it. Never take a name or a place from it that is not in the Arabic text. Use it for one thing: where it has an ordinary English word (fun, busy, stress, a place, a brand) at a spot where the Arabic text has a word that sounds like it, he said that English word, so write it.':'')+(alts&&alts.length?'\n\nA second recognizer heard the same stretch as (it may include a few words from just before; use whichever reading makes sense in a sermon):\n'+alts.join('\n'):'')}];var EARLYSON=null;if(sonnetOn()){var tw0=arTricky(ar);if(tw0){var wy='a word with two meanings ('+tw0+')';EARLYSON={why:wy,p:sonnetAsk(MSGS,null,[wy],8000)};EARLYSON.p.catch(function(){})}} /* v182: the risk is in the Arabic, so Sonnet starts together with Haiku */var fullP=chatCall(MSGS,340,0.2,false,deadline,canRevise?function(t){if(!earlySent){var eo=earlyObj(t);if(eo){earlySent=true;earlyGo(eo)}}}:null);
     // v178: the sentence is released as soon as "new", "fixes" and "unknown" have arrived; the look back at the previous sentence, written last, is applied when it comes
     function applyPrev(o){
       if(canRevise&&typeof o.previous==='string'&&o.previous.trim()&&o.previous.trim()!==prevItem.en){var pr=o.previous.trim(),pi=lines.indexOf(prevItem),pp=pi>0&&lines[pi-1].en?lines[pi-1].en.trim():'';if(pp.length>3&&pr.indexOf(pp)===0){pr=pr.slice(pp.length).trim();dbg('REVISE: dropped a repeat of the sentence before')}var ow=prevItem.en.split(/\s+/).length,nw2=pr.split(/\s+/).length;if(pr&&nw2<=ow*1.5+3){prevItem.en=pr;prevItem.revised=true}else dbg('REVISE rejected: the previous sentence would grow from '+ow+' to '+nw2+' words')} // v118
     }
     async function finishNew(o){
       if(Array.isArray(o.fixes))o.fixes.slice(0,4).forEach(function(fx){if(Array.isArray(fx)&&fx.length===2&&learnFix(String(fx[0]),String(fx[1]),ar,o.new)&&item)item.fixes=(item.fixes||[]).concat([fx[0]+' \u2192 '+fx[1]])});
-      var en1=o.new.trim();
+      var en1=o.new.trim(),named=false;
       var unk=(Array.isArray(o.unknown)?o.unknown:[]).map(String);if(Array.isArray(o.fixes))o.fixes.slice(0,4).forEach(function(fx){if(!Array.isArray(fx)||fx.length!==2)return;var aw=String(fx[0]).split(/\s+/),bw2=String(fx[1]).split(/\s+/),ix=nameIdx();aw.forEach(function(w,i){var t=normAr(bw2[i]||'');if(w&&t&&normAr(w)!==t&&ix.map[t]&&unk.indexOf(w)<0)unk.push(w)})}); // v150; v180: only a word the translator swapped for a NAME, word by word: a word the translator swapped for a guess is checked too, it rarely lists a word as unknown
-      if(unk.length&&en1){if(Array.isArray(o.unknown)&&o.unknown.length)dbg('UNKNOWN word(s): '+o.unknown.slice(0,3).join(' '));try{var en2=await nameBySound(ar,en1,unk,deadline,ctxItems.slice(-2).map(function(l){return l.en}).join(' '),Array.isArray(o.unknown)?o.unknown:[]);if(en2)en1=en2}catch(e){dbg('NAME by sound failed: '+e.message)}} // v149
-      return en1;
+      if(unk.length&&en1){if(Array.isArray(o.unknown)&&o.unknown.length)dbg('UNKNOWN word(s): '+o.unknown.slice(0,3).join(' '));try{var en2=await nameBySound(ar,en1,unk,deadline,ctxItems.slice(-2).map(function(l){return l.en}).join(' '),Array.isArray(o.unknown)?o.unknown:[]);if(en2){en1=en2;named=true}}catch(e){dbg('NAME by sound failed: '+e.message)}} // v149
+      return await secondLook(ar,en1,o,MSGS,deadline,named,EARLYSON); // v181, v182
     }
     var first=await Promise.race([fullP.then(function(res){return {res:res}}),earlyP.then(function(o){return {o:o}})]);
     if(first.o){lastModel=CLAUDE_MODEL;if(item)item.early=Date.now();dbg('EARLY: the sentence is ready, the look back at the previous sentence is still being written');
@@ -3783,8 +3819,12 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
     await new Promise(function(r){setTimeout(r,running?1500:200)});
     var el=document.createElement('audio');el.preload='auto';el.playsInline=true;el.setAttribute('playsinline','');
     replayUrl=URL.createObjectURL(f);el.src=replayUrl;replayName=f.name||'recording';
+    // v183: Mina 2026-12-12: a long recording can be played from one minute to another (From minute / To minute next to Live test)
+    var tlA=Math.max(0,parseFloat(($('tlFrom')||{}).value)||0)*60,tlB=Math.max(0,parseFloat(($('tlTo')||{}).value)||0)*60;if(tlB&&tlB<=tlA)tlB=0;
+    if(tlA)el.addEventListener('loadedmetadata',function(){try{el.currentTime=Math.min(tlA,Math.max(0,(el.duration||tlA)-1))}catch(e){}},{once:true});
+    if(tlB)el.addEventListener('timeupdate',function tu(){if(el.currentTime>=tlB){el.removeEventListener('timeupdate',tu);try{el.pause()}catch(e){}dbg('LIVE TEST reached minute '+(tlB/60));if(el.onended)el.onended()}});
     lines=[];enEl.innerHTML='';liveEn='';heardCount=0;lastText='';sermonMemo='';memoCount=0;testFixes=[];fixCount=0;
-    running=true;ui();lastResult=Date.now();DBG=[];DBG0=Date.now();sessionBegan=Date.now();MISSED=[];dbg('LIVE TEST START '+replayName+' ios='+IOS);setStatus('Live test: starting…');
+    running=true;ui();lastResult=Date.now();DBG=[];DBG0=Date.now();sessionBegan=Date.now();MISSED=[];dbg('LIVE TEST START '+replayName+' ios='+IOS+((tlA||tlB)?' from minute '+(tlA/60)+(tlB?' to minute '+(tlB/60):' to the end'):'')+' | Sonnet second look '+(sonnetOn()?'on':'off'));setStatus('Live test: starting…');
     replayEl=el;testStart=Date.now();
     var ok=await startWhisper(false,el);
     if(!ok){replayEl=null;running=false;ui();setStatus('Live test could not start');return}
@@ -3839,6 +3879,8 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
     if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(function(){})}
     else{var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},2000)}
   };
+  setTimeout(function(){try{if(typeof CFG_NS==='undefined'||CFG_NS!=='test'){['testlive','testfile'].forEach(function(id){var el=$(id);if(!el)return;el.style.display='none';var lb=document.querySelector('label[for="'+id+'"]');if(lb)lb.style.display='none';var nx=el.nextElementSibling;while(nx&&!/^(LABEL|INPUT)$/.test(nx.tagName)){if(/help|tlrange/.test(nx.className))nx.style.display='none';nx=nx.nextElementSibling}})}}catch(e){}},0); // v183: Mina 2026-12-12: recording and tab tests are on the test links only, never the church link
+  try{var snS=$('sonnet');snS.value=S.get('sonnet','on');snS.addEventListener('change',function(){S.set('sonnet',snS.value);dbg('SETTING Sonnet second look '+snS.value)})}catch(e){} // v183: per device, test link only
   $('testlive').addEventListener('change',function(){var f=this.files&&this.files[0];if(!f)return;this.value='';dlg.close();startReplay(f)});
 
   // ---- test with a recording: whole file to Whisper, then each segment through the usual path ----

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v183">
+<meta name="build" content="v185">
 <base href="../">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1062,6 +1062,7 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   // a first sound system is opened inside the tap so the iPhone allows sound, then the real one is made after the microphone opens so the rates match.
   function premicTakeCtx(){var c=PREMIC.ctx;PREMIC.ctx=null;return c&&c.state!=='closed'?c:null}
   async function micOpenQuick(){var mode=S.get('micMode','room'),st=null;
+    if(mode==='tab')return [true,'Ready to listen to a tab']; // v184: listening to another tab needs no microphone (a computer with none, like the mini, stopped here)
     if(premicLive(PREMIC.st)&&PREMIC.mode===mode)return [true,'Microphone is open'];premicDrop('');
     var pre=null;if(mode!=='tab'&&!running)try{pre=new (window.AudioContext||window.webkitAudioContext)();if(pre.state==='suspended')pre.resume()}catch(e){pre=null}
     try{st=await navigator.mediaDevices.getUserMedia(micWant(mode==='tab'?'room':mode))}catch(e){try{pre&&pre.close()}catch(x){}return [false,micMsg(e)+' Then check again.']}
@@ -1764,11 +1765,10 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   function aiOK(){return NO_BACKUP?(claudeReady()&&Date.now()>claudeBlockedUntil):(!!S.get('groqKey','')&&Date.now()>groqBlockedUntil)}
   var CLAUDE_MODEL='claude-haiku-5-5',claudeBlockedUntil=0,claudeUse={req:0,inTok:0,outTok:0};
   // v181: Mina 2026-12-12 asked to use both models: Haiku translates every sentence; a risky one (a word it could not understand or had to guess, a word with two meanings that
-  // has fooled it before, English that comes out hostile, a name it changed) gets a second look from Sonnet, whose wording is shown. Test link only for now; the church server
-  // refuses Sonnet on the church link, so the church link stays on Haiku even if this switch were on there.
+  // has fooled it before, English that comes out hostile, a name it changed) gets a second look from Sonnet, whose wording is shown. Since v185 on both links (Mina 2026-12-12); the church server allows Sonnet on both.
   var SONNET_MODEL='claude-sonnet-5-5',sonnetUse={req:0,inTok:0,outTok:0},SONNET_FORCE=false;
   var TRICKY_AR='شافاك شفاك شافك شفاه شافعنا شفيعنا شفاعه شفاعتهم القديمه عالميه عالمي حفظوهم ادينا بقالنا'.split(' ');
-  function sonnetOn(){return SONNET_FORCE||typeof CFG_NS!=='undefined'&&CFG_NS==='test'&&(typeof DIR==='undefined'||DIR!=='ea')&&S.get('sonnet','on')!=='off'}
+  function sonnetOn(){return SONNET_FORCE||(typeof DIR==='undefined'||DIR!=='ea')&&S.get('sonnet','on')!=='off'} // v185: Mina 2026-12-12 "Make it on church link": Sonnet as a backup with a few seconds at most, on both links (Arabic to English)
   function riskWhy(ar,en,o,named){var w=[],n=normAr(ar).split(' ');
     if(Array.isArray(o.unknown)&&o.unknown.length)w.push('a word it could not understand');
     if(Array.isArray(o.fixes)&&o.fixes.length)w.push('a word it had to guess');
