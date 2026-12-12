@@ -3,7 +3,7 @@
     var t=applyFixes(fixNames(cleanHeard(text,true)));if(!t){if(String(text||'').trim()){dbg('STREAM piece dropped after cleaning: '+String(text).slice(0,60))}return}if(t===lastText&&Date.now()-lastTextAt<4000){dbg('STREAM same words again within 4 s, shown once: '+t.slice(0,60));return}lastTextAt=Date.now(); // v132: a word he repeats later ("Timothy" said three times) is no longer thrown away as a copy
     dbg('STREAM heard: '+t.slice(0,70));
     lastText=t;lastResult=Date.now();heardCount++;curCut=Date.now();curSpeechStart=spokeAt;curPos=replayEl?Math.max(0,replayEl.currentTime):null;curConf=null;curCo=null;
-    curSx=sx||'';curSxOn=sx!==undefined;lastSxItem=null;joinAndFinal(t,'');curSx='';curSxOn=false;liveEn='';liveFirstAt=0;
+    curSx=sx||'';curSxOn=sx!==undefined;lastSxItem=null;var hd0=SXHEAD,n0=lines.length;joinAndFinal(t,'');if(hd0&&lines.length>n0)lines[lines.length-1].cHead=true; /* v180 */curSx='';curSxOn=false;liveEn='';liveFirstAt=0;
     if(running)setStatus('Listening (live stream). Heard '+heardCount+' sentences');
   }
   function dgPreview(ar){ // a rough running English line while he is still mid-sentence, paced so it does not eat the translator's allowance
