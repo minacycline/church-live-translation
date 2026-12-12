@@ -14,11 +14,10 @@
   function aiOK(){return NO_BACKUP?(claudeReady()&&Date.now()>claudeBlockedUntil):(!!S.get('groqKey','')&&Date.now()>groqBlockedUntil)}
   var CLAUDE_MODEL='claude-haiku-5-5',claudeBlockedUntil=0,claudeUse={req:0,inTok:0,outTok:0};
   // v181: Mina 2026-12-12 asked to use both models: Haiku translates every sentence; a risky one (a word it could not understand or had to guess, a word with two meanings that
-  // has fooled it before, English that comes out hostile, a name it changed) gets a second look from Sonnet, whose wording is shown. Test link only for now; the church server
-  // refuses Sonnet on the church link, so the church link stays on Haiku even if this switch were on there.
+  // has fooled it before, English that comes out hostile, a name it changed) gets a second look from Sonnet, whose wording is shown. Since v185 on both links (Mina 2026-12-12); the church server allows Sonnet on both.
   var SONNET_MODEL='claude-sonnet-5-5',sonnetUse={req:0,inTok:0,outTok:0},SONNET_FORCE=false;
   var TRICKY_AR='شافاك شفاك شافك شفاه شافعنا شفيعنا شفاعه شفاعتهم القديمه عالميه عالمي حفظوهم ادينا بقالنا'.split(' ');
-  function sonnetOn(){return SONNET_FORCE||typeof CFG_NS!=='undefined'&&CFG_NS==='test'&&(typeof DIR==='undefined'||DIR!=='ea')&&S.get('sonnet','on')!=='off'}
+  function sonnetOn(){return SONNET_FORCE||(typeof DIR==='undefined'||DIR!=='ea')&&S.get('sonnet','on')!=='off'} // v185: Mina 2026-12-12 "Make it on church link": Sonnet as a backup with a few seconds at most, on both links (Arabic to English)
   function riskWhy(ar,en,o,named){var w=[],n=normAr(ar).split(' ');
     if(Array.isArray(o.unknown)&&o.unknown.length)w.push('a word it could not understand');
     if(Array.isArray(o.fixes)&&o.fixes.length)w.push('a word it had to guess');
