@@ -96,6 +96,7 @@ async def main():
             pg = await b.new_page(viewport={"width": 1180, "height": 820}); pg.on("pageerror", lambda e: errs.append(str(e)))
             await pg.route("**/*workers.dev/**", route); await pg.route("**/api.katameros.app/**", lambda r: r.abort())
             await pg.route("**/fonts.g*/**", lambda r: r.abort())
+            if not M.get("son_on"): await pg.add_init_script("try{localStorage.setItem('sonnet','off')}catch(e){}")  # v185: Sonnet is on by default now; tests not about Sonnet keep Haiku only
             await pg.goto(url); await pg.wait_for_timeout(5000); return pg
         async def stream(name, **kw):
             M.update(delay=1.0, fail_until=0, replies=[], n=0); M.update(kw.pop("m", {})); pg = await page()
@@ -218,12 +219,14 @@ async def main():
         check("two translators: an ordinary sentence stays with Haiku (no second request)", M["son"] == 0 and e == ["Today we will talk about love in our lives."], [M["son"], e])
         e, lg = await pieces_son(["قال لي تروح إحنا نكره منك."], ["He said to me: Go, we hate you."], "He said to me: Go.")
         check("two translators: English that sounds hostile gets a second look", M["son"] == 1 and e == ["He said to me: Go."], [M["son"], e, lg])
-        M["son"] = 0; e = await pieces(["قال لي ربك شافاك واتمجد اسمه معاك."], ["He said to me, your Lord has seen you."])
-        check("two translators: the church link never asks for Sonnet", M.get("son", 0) == 0, M.get("son"))
+        M["son"] = 0; M["son_on"] = True; M["son_reply"] = "He said to me, Your Lord healed you."; e = await pieces(["قال لي ربك شافاك واتمجد اسمه معاك."], ["He said to me, your Lord has seen you."])
+        M["son_on"] = False; check("two translators: the church link asks Sonnet too (v185)", M.get("son", 0) == 1, M.get("son"))
         M["sdelay"] = 6; e, lg = await pieces_son(["قال لي تروح إحنا نكره منك."], ["He said to me: Go, we hate you."], "He said to me: Go."); M["sdelay"] = 0
         check("two translators: a Sonnet that takes too long is not waited for (Haiku's line shows)", e == ["He said to me: Go, we hate you."] and any("over 2.5 s" in l for l in lg), [e, lg])
         pg = await page(); lt = await pg.evaluate("()=>{const $=i=>document.getElementById(i);const s=$('sonnet');s.value='off';s.dispatchEvent(new Event('change'));const off=localStorage.getItem('sonnet')||'';s.value='on';s.dispatchEvent(new Event('change'));return {from:!!$('tlFrom'),to:!!$('tlTo'),sel:!!s,off:off,on:localStorage.getItem('sonnet')||''}}"); await pg.close()
         check("live test: From minute, To minute and the Sonnet switch are there, and the switch is remembered", lt["from"] and lt["to"] and lt["sel"] and "off" in lt["off"] and "on" in lt["on"], lt)
+        pg = await page(); tb = await pg.evaluate("async()=>{localStorage.setItem('micMode','tab');let calls=0;navigator.mediaDevices.getUserMedia=async()=>{calls++;throw Object.assign(new Error('none'),{name:'NotFoundError'})};try{document.getElementById('gateScr').style.display='none'}catch(e){}document.getElementById('micBtn').click();await new Promise(r=>setTimeout(r,800));const ok=document.body.classList.contains('micok');localStorage.removeItem('micMode');return {ok:ok,calls:calls}}"); await pg.close()
+        check("listen to a tab: the microphone button needs no microphone (the mini has none)", tb["ok"] and tb["calls"] == 0, tb)
         U1 = 'RAW:{"new":"As our teacher Paul the Apostle said, to,","unknown":["المساوس"]}'
         M["users"] = []; e = await pieces(["كما قال معلمنا بولس الرسول إلى المساوس،", "وهؤلاء المساوس."], [U1, 'RAW:{"new":"As our teacher Paul the Apostle said, to Timothy,","names":[["المساوس","تيموثاوس"]]}', "And these, Timothy."])
         check("unknown word that sounds like a name: the name is used", len(e) == 2 and "to Timothy" in e[0], e)
