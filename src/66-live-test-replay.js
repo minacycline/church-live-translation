@@ -67,6 +67,7 @@
     if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(function(){})}
     else{var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},2000)}
   };
+  setTimeout(function(){try{if(typeof CFG_NS==='undefined'||CFG_NS!=='test'){['testlive','testfile'].forEach(function(id){var el=$(id);if(!el)return;el.style.display='none';var lb=document.querySelector('label[for="'+id+'"]');if(lb)lb.style.display='none';var nx=el.nextElementSibling;while(nx&&!/^(LABEL|INPUT)$/.test(nx.tagName)){if(/help|tlrange/.test(nx.className))nx.style.display='none';nx=nx.nextElementSibling}})}}catch(e){}},0); // v183: Mina 2026-12-12: recording and tab tests are on the test links only, never the church link
   try{var snS=$('sonnet');snS.value=S.get('sonnet','on');snS.addEventListener('change',function(){S.set('sonnet',snS.value);dbg('SETTING Sonnet second look '+snS.value)})}catch(e){} // v183: per device, test link only
   $('testlive').addEventListener('change',function(){var f=this.files&&this.files[0];if(!f)return;this.value='';dlg.close();startReplay(f)});
 
