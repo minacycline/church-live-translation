@@ -29,7 +29,7 @@ async def route(r):
         if "only PART of a Bible verse" in u: M["part"] += 1
         M.setdefault("users", []).append(u)
         if json.loads(q.post_data or "{}").get("model") == "claude-sonnet-5-5":
-            M["son"] = M.get("son", 0) + 1; await asyncio.sleep(M["delay"])
+            M["son"] = M.get("son", 0) + 1; await asyncio.sleep(M["delay"] + M.get("sdelay", 0))
             return await r.fulfill(status=200, content_type="application/json", headers=H, body=json.dumps({"content": [{"type": "text", "text": json.dumps({"new": M.get("son_reply", "Sonnet line.")})}], "usage": {"input_tokens": 5, "output_tokens": 3}}))
         t = next((v for k, v in M.get("map", {}).items() if k in u), None)
         if t is None: t = M["replies"].pop(0) if M["replies"] else "Line %d of the talk, %s." % (M["n"], "with hint" if "rough English" in u else "no hint")
@@ -220,6 +220,10 @@ async def main():
         check("two translators: English that sounds hostile gets a second look", M["son"] == 1 and e == ["He said to me: Go."], [M["son"], e, lg])
         M["son"] = 0; e = await pieces(["قال لي ربك شافاك واتمجد اسمه معاك."], ["He said to me, your Lord has seen you."])
         check("two translators: the church link never asks for Sonnet", M.get("son", 0) == 0, M.get("son"))
+        M["sdelay"] = 6; e, lg = await pieces_son(["قال لي تروح إحنا نكره منك."], ["He said to me: Go, we hate you."], "He said to me: Go."); M["sdelay"] = 0
+        check("two translators: a Sonnet that takes too long is not waited for (Haiku's line shows)", e == ["He said to me: Go, we hate you."] and any("over 2.5 s" in l for l in lg), [e, lg])
+        pg = await page(); lt = await pg.evaluate("()=>{const $=i=>document.getElementById(i);const s=$('sonnet');s.value='off';s.dispatchEvent(new Event('change'));const off=localStorage.getItem('sonnet')||'';s.value='on';s.dispatchEvent(new Event('change'));return {from:!!$('tlFrom'),to:!!$('tlTo'),sel:!!s,off:off,on:localStorage.getItem('sonnet')||''}}"); await pg.close()
+        check("live test: From minute, To minute and the Sonnet switch are there, and the switch is remembered", lt["from"] and lt["to"] and lt["sel"] and "off" in lt["off"] and "on" in lt["on"], lt)
         U1 = 'RAW:{"new":"As our teacher Paul the Apostle said, to,","unknown":["المساوس"]}'
         M["users"] = []; e = await pieces(["كما قال معلمنا بولس الرسول إلى المساوس،", "وهؤلاء المساوس."], [U1, 'RAW:{"new":"As our teacher Paul the Apostle said, to Timothy,","names":[["المساوس","تيموثاوس"]]}', "And these, Timothy."])
         check("unknown word that sounds like a name: the name is used", len(e) == 2 and "to Timothy" in e[0], e)
