@@ -75,9 +75,16 @@
     if(bad.length)return 'it turns a word into the Bible name '+bad.join(' ')+(en===undefined?'':' that the English does not use');
     return '';
   }
+  // v186: Mina 2026-12-13 06:40: مليان (full) was learned as مديان (Midian). Only a misheard NAME is ever learned: the new word must be a name on the list, and every word it replaces must not be an ordinary Arabic, Egyptian or church word
+  var SAINTSET=null;function saintSet(){if(SAINTSET)return SAINTSET;SAINTSET={};(window.COPTIC_TERMS||[]).forEach(function(x){var m=/^(?:القديس|القديسه|الانبا|البابا|الشهيد|الشهيده|مار|ابو)\s+([^\s]{4,})/.exec(normAr(String(x&&x[0]||'')));if(m)SAINTSET[m[1]]=1});return SAINTSET}
+  function fixNotName(heard,to){try{var ix=nameIdx(),ss=saintSet(),nt=fixKey(to).split(' '),nh=fixKey(heard).split(' '),isN=function(w){var b=w.replace(/^[وبلفك]/,''),c=w.replace(/^[وبلفك]?ال/,'');return !!(ix.map[w]||ix.map[b]||ix.map[c]||ss[w]||ss[b]||ss[c])};
+    if(!nt.some(function(w){return nh.indexOf(w)<0&&isN(w)}))return 'only misheard names are learned, and the new word is not a name on the list';
+    var gone=nh.filter(function(w){return nt.indexOf(w)<0});if(gone.some(function(w){return !oddWord(w)}))return 'the heard word is an ordinary word, not a misheard name';
+    return ''}catch(e){return 'could not be checked'}}
   function learnFix(heard,to,ar,en){
     heard=(heard||'').trim();to=(to||'').trim();if(!heard||!to||!AR.test(heard)||!AR.test(to))return false;
     var why=fixSafe(heard,to,en);if(why){dbg('FIX refused '+heard+' -> '+to+': '+why);return false}
+    why=fixNotName(heard,to);if(why){dbg('FIX not learned '+heard+' -> '+to+': '+why);return false} // v186
     var k=fixKey(heard),kt=fixKey(to);
     if(k===kt||k.length<4||k.split(' ').length>3||kt.split(' ').length>4)return false;
     if((' '+fixKey(ar)+' ').indexOf(' '+k+' ')<0)return false; // must be a phrase that really was in the heard sentence
@@ -91,7 +98,7 @@
   }
   (function(){try{var f=LEARN.fix||{},gone=[];Object.keys(f).forEach(function(k){var e=f[k];if(!e||!e.to)return;var w=fixSafe(k,e.to,e.n>=2?e.to:undefined);if(w&&!(e.n>=2&&/Bible name/.test(w))){gone.push(k+' -> '+e.to);delete f[k]}});
     if(gone.length){learnSave();setTimeout(function(){dbg('FIX cleanup: removed '+gone.length+' unsafe learned correction(s): '+gone.join(' | ').slice(0,300))},0)}}catch(e){}})(); // v128
-  function activeFixes(){var f=LEARN.fix||{};return Object.keys(f).filter(function(k){return f[k].n>=2}).sort(function(a,b){return f[b].n-f[a].n})}
+  function activeFixes(){var f=LEARN.fix||{};return Object.keys(f).filter(function(k){return f[k].n>=2&&!fixNotName(k,f[k].to)}) /* v186: corrections learned before v186 that are not names are no longer used */.sort(function(a,b){return f[b].n-f[a].n})}
   function applyFixes(txt){
     if(!txt)return txt;var f=LEARN.fix||{},keys=activeFixes();if(!keys.length)return txt;
     var out=txt,n=0;
