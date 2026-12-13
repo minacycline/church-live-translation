@@ -18,3 +18,4 @@ Voice detection (vad/):
   - ONNX Runtime Web, https://github.com/microsoft/onnxruntime  (MIT License)
 
 Hearing and translation: Groq (Whisper large v3, Llama 3.3 70B) with the church's own key. Fallback translation: MyMemory.
+
