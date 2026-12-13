@@ -27,10 +27,18 @@
     return w}
   function arTricky(ar){var n=normAr(ar).split(' ');return n.filter(function(x){return TRICKY_AR.indexOf(x)>=0||TRICKY_AR.indexOf(x.replace(/^[وف]/,''))>=0})[0]||''}
   // v182: one Sonnet request. first = Haiku's English when Sonnet is asked after Haiku (null when both start together); ms = the most Sonnet may take before Haiku's line is kept
-  async function sonnetAsk(msgs,first,why,ms){var t0=Date.now(),m2=msgs.map(function(x){return {role:x.role,content:x.content}});
-    m2[m2.length-1].content+=first?'\n\nA faster model already translated the NEW sentence as: "'+first.replace(/"/g,"'")+'". It is flagged for a second look because of '+why.join(', ')+'. Translate the NEW sentence yourself, carefully, with the rules above: keep the first translation where it is right, correct what is wrong, and leave out words that were plainly misheard rather than guess. Reply with JSON only: {"new":"..."}':'\n\nThis sentence holds a word with two meanings ('+why.join(', ')+'). Translate the NEW sentence carefully with the rules above, and leave out words that were plainly misheard rather than guess. Reply with JSON only: {"new":"..."}';
+  // v186: Mina 2026-12-13 06:40: "شهر آآ مليان" (a month full) came out as "the month of Midian" from Haiku and "the month of Kiahk" from Sonnet: both swapped a plain word for a name. Sonnet is told to translate plain words as they are, never to bring in a name, feast or topic that is not in the sentence, and is told which words the first model swapped although they are ordinary words
+  var SONNET_PLAIN=' Read every Arabic word of the NEW sentence as it is first: when a word is an ordinary Arabic or Egyptian word, translate that ordinary meaning, even if the first translation turned it into a name. Never bring in a name, feast, month or topic that is not in the NEW sentence, even if it came up earlier.';
+  function plainSwaps(o){var out=[];try{(o&&Array.isArray(o.fixes)?o.fixes:[]).forEach(function(fx){if(Array.isArray(fx)&&fx.length===2){var h=fixKey(String(fx[0])).split(' ');if(h.length&&!h.some(function(w){return oddWord(w)}))out.push(String(fx[0]))}})}catch(e){}return out}
+  async function sonnetAsk(msgs,first,why,ms,plain){var t0=Date.now(),m2=msgs.map(function(x){return {role:x.role,content:x.content}});
+    var pl=SONNET_PLAIN+(plain&&plain.length?' The first translation changed '+plain.map(function(w){return '"'+w+'"'}).join(', ')+' although '+(plain.length>1?'they are ordinary words':'it is an ordinary word')+': translate '+(plain.length>1?'them':'it')+' as said.':'');
+    m2[m2.length-1].content+=first?'\n\nA faster model already translated the NEW sentence as: "'+first.replace(/"/g,"'")+'". It is flagged for a second look because of '+why.join(', ')+'. Translate the NEW sentence yourself, carefully, with the rules above: keep the first translation where it is right, correct what is wrong, and leave out words that were plainly misheard rather than guess.'+pl+' Reply with JSON only: {"new":"..."}':'\n\nThis sentence holds a word with two meanings ('+why.join(', ')+'). Translate the NEW sentence carefully with the rules above, and leave out words that were plainly misheard rather than guess.'+pl+' Reply with JSON only: {"new":"..."}';
     var r=await claudeCall(m2,300,0.2,ms,null,SONNET_MODEL);var mm=String(r.text||'').match(/\{[\s\S]*\}/),nw='';if(mm){try{var oo=JSON.parse(mm[0]);if(oo&&typeof oo.new==='string')nw=oo.new.trim()}catch(e){}}
     var u=r.usage||{};return {nw:nw,s:((Date.now()-t0)/1000).toFixed(1),tk:(u.input_tokens||0)+'/'+(u.output_tokens||0)+' tokens'}}
+  var SONNET_FREE='I God Lord Christ Jesus Holy Spirit Father Son Church Amen Saint St Our Your His He Him Christian Christians Bible Gospel Psalm Lady Virgin Mary'.split(' ');
+  function sonnetAdds(en,nw,msgs,plain){ // v186: when the first model swapped an ordinary word, a capitalised word Sonnet brings in from the earlier sentences (not in Haiku's line) is the topic carried over, not what was said
+    if(!plain||!plain.length)return [];var ctx=(msgs||[]).map(function(m){return String(m.content||'')}).join(' ').toLowerCase(),low=String(en).toLowerCase();
+    return String(nw).split(/[^A-Za-z]+/).filter(function(w){return w&&/^[A-Z]/.test(w)&&SONNET_FREE.indexOf(w)<0&&low.indexOf(w.toLowerCase())<0&&ctx.indexOf(w.toLowerCase())>=0})}
   function sonnetOk(en,nw){var a=en.split(/\s+/).length,b=nw.split(/\s+/).length;return !!nw&&!AR.test(nw)&&b<=a*2+4&&b>=Math.max(1,a*0.4-2)}
   var SONNET_CAP=2500,SONNET_WAIT=1500; // v182: Mina 2026-12-12 worried about speed: Sonnet asked after Haiku gets 2.5 s at most; Sonnet started together with Haiku gets 1.5 s more once Haiku is done; otherwise Haiku's line shows
   async function secondLook(ar,en,o,msgs,deadline,named,early){
@@ -41,8 +49,10 @@
       dbg('SONNET (started with Haiku: '+early.why+') '+(res.nw===en?'same as Haiku':'changed it')+', '+res.s+' s in all, waited '+((Date.now()-t1)/1000).toFixed(1)+' s after Haiku, '+res.tk+(res.nw===en?'':': '+en.slice(0,80)+' -> '+res.nw.slice(0,80)));return res.nw}
     var why=riskWhy(ar,en,o,named);if(!why.length)return en;
     if(deadline&&Date.now()+SONNET_CAP+500>deadline){dbg('SONNET skipped (no time left): '+why.join(', '));return en}
-    try{var r=await sonnetAsk(msgs,en,why,SONNET_CAP);
+    var plain=plainSwaps(o);if(plain.length)dbg('SONNET told these are ordinary words: '+plain.join(', '));
+    try{var r=await sonnetAsk(msgs,en,why,SONNET_CAP,plain);
       if(!sonnetOk(en,r.nw)){dbg('SONNET second look ('+why.join(', ')+') unusable, Haiku kept, '+r.s+' s, '+r.tk);return en}
+      var addw=sonnetAdds(en,r.nw,msgs,plain);if(addw.length&&r.nw!==en){dbg('SONNET second look ('+why.join(', ')+') brought in '+addw.join(', ')+' from the earlier sentences in place of an ordinary word, Haiku kept, '+r.s+' s: '+r.nw.slice(0,80));return en}
       dbg('SONNET second look ('+why.join(', ')+') '+(r.nw===en?'kept the same':'changed it')+' in '+r.s+' s, '+r.tk+(r.nw===en?'':': '+en.slice(0,80)+' -> '+r.nw.slice(0,80)));return r.nw}
     catch(e){dbg('SONNET second look '+(/abort/i.test(String(e&&(e.name||e.message)))?'took over '+(SONNET_CAP/1000)+' s':'failed ('+String(e&&e.message||e).slice(0,60)+')')+', Haiku kept');return en}
   }
