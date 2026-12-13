@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v185">
+<meta name="build" content="v186">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1432,9 +1432,16 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
     if(bad.length)return 'it turns a word into the Bible name '+bad.join(' ')+(en===undefined?'':' that the English does not use');
     return '';
   }
+  // v186: Mina 2026-12-13 06:40: مليان (full) was learned as مديان (Midian). Only a misheard NAME is ever learned: the new word must be a name on the list, and every word it replaces must not be an ordinary Arabic, Egyptian or church word
+  var SAINTSET=null;function saintSet(){if(SAINTSET)return SAINTSET;SAINTSET={};(window.COPTIC_TERMS||[]).forEach(function(x){var m=/^(?:القديس|القديسه|الانبا|البابا|الشهيد|الشهيده|مار|ابو)\s+([^\s]{4,})/.exec(normAr(String(x&&x[0]||'')));if(m)SAINTSET[m[1]]=1});return SAINTSET}
+  function fixNotName(heard,to){try{var ix=nameIdx(),ss=saintSet(),nt=fixKey(to).split(' '),nh=fixKey(heard).split(' '),isN=function(w){var b=w.replace(/^[وبلفك]/,''),c=w.replace(/^[وبلفك]?ال/,'');return !!(ix.map[w]||ix.map[b]||ix.map[c]||ss[w]||ss[b]||ss[c])};
+    if(!nt.some(function(w){return nh.indexOf(w)<0&&isN(w)}))return 'only misheard names are learned, and the new word is not a name on the list';
+    var gone=nh.filter(function(w){return nt.indexOf(w)<0});if(gone.some(function(w){return !oddWord(w)}))return 'the heard word is an ordinary word, not a misheard name';
+    return ''}catch(e){return 'could not be checked'}}
   function learnFix(heard,to,ar,en){
     heard=(heard||'').trim();to=(to||'').trim();if(!heard||!to||!AR.test(heard)||!AR.test(to))return false;
     var why=fixSafe(heard,to,en);if(why){dbg('FIX refused '+heard+' -> '+to+': '+why);return false}
+    why=fixNotName(heard,to);if(why){dbg('FIX not learned '+heard+' -> '+to+': '+why);return false} // v186
     var k=fixKey(heard),kt=fixKey(to);
     if(k===kt||k.length<4||k.split(' ').length>3||kt.split(' ').length>4)return false;
     if((' '+fixKey(ar)+' ').indexOf(' '+k+' ')<0)return false; // must be a phrase that really was in the heard sentence
@@ -1448,7 +1455,7 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   }
   (function(){try{var f=LEARN.fix||{},gone=[];Object.keys(f).forEach(function(k){var e=f[k];if(!e||!e.to)return;var w=fixSafe(k,e.to,e.n>=2?e.to:undefined);if(w&&!(e.n>=2&&/Bible name/.test(w))){gone.push(k+' -> '+e.to);delete f[k]}});
     if(gone.length){learnSave();setTimeout(function(){dbg('FIX cleanup: removed '+gone.length+' unsafe learned correction(s): '+gone.join(' | ').slice(0,300))},0)}}catch(e){}})(); // v128
-  function activeFixes(){var f=LEARN.fix||{};return Object.keys(f).filter(function(k){return f[k].n>=2}).sort(function(a,b){return f[b].n-f[a].n})}
+  function activeFixes(){var f=LEARN.fix||{};return Object.keys(f).filter(function(k){return f[k].n>=2&&!fixNotName(k,f[k].to)}) /* v186: corrections learned before v186 that are not names are no longer used */.sort(function(a,b){return f[b].n-f[a].n})}
   function applyFixes(txt){
     if(!txt)return txt;var f=LEARN.fix||{},keys=activeFixes();if(!keys.length)return txt;
     var out=txt,n=0;
@@ -1505,7 +1512,7 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   var groqBlockedUntil=0;
 
   // -- Bible names: a local list (names.js) used to hint the translator and to repair names speech recognition got slightly wrong --
-  var NAMEIDX=null,BIBLEWORDS=null,LITWORDS=null,COMMONDIALECT='اللي الي ليه ايوه ايوا كمان تاني دلوقتي النهارده امبارح بكره عشان علشان بتاع بتاعه بتاعت اللى الذي التي الذين هذا هذه ذلك تلك كانت كانوا يكون تكون نكون ماذا لماذا كيف اين متي حين اذا لكن بيقول بتقول هيكون هتكون ممكن لازم مش مفيش فيه فيها فيهم منهم منها منه عنهم عنها عنه بينهم بينها لقيت لقيته لقيتها لقيتهم لقينا لقوا شفت شافاك شفاك شافني شافوا شايف معايا معاك معاكي معاه معاها معانا معاكم معاهم عندي عندك عنده عندها عندنا جنبي جنبك جنبه جنبينا قدامي قدامك ورايا وراك بتاعي بتاعك بتاعنا قالي قالوا قلتله قالتلي بقيت بقى كده كدا ازاي فين امتى ايه مين حاجه حاجات كتير قوي جامد خالص برضه برده يعني'.split(' '); // v180: everyday Egyptian words (one was turned into the name Hilkiah on 2026-12-12)
+  var NAMEIDX=null,BIBLEWORDS=null,LITWORDS=null,COMMONDIALECT='مليان مليانه مليانين كويسه كويسين شويتين فاضيه رايحه عايزه عايزين فرحان فرحانه زعلان زعلانه تعبان تعبانه مبسوط مبسوطه بتوعنا عشانكم مبروك مبروكه مليانة كويسة اللي الي ليه ايوه ايوا كمان تاني دلوقتي النهارده امبارح بكره عشان علشان بتاع بتاعه بتاعت اللى الذي التي الذين هذا هذه ذلك تلك كانت كانوا يكون تكون نكون ماذا لماذا كيف اين متي حين اذا لكن بيقول بتقول هيكون هتكون ممكن لازم مش مفيش فيه فيها فيهم منهم منها منه عنهم عنها عنه بينهم بينها لقيت لقيته لقيتها لقيتهم لقينا لقوا شفت شافاك شفاك شافني شافوا شايف معايا معاك معاكي معاه معاها معانا معاكم معاهم عندي عندك عنده عندها عندنا جنبي جنبك جنبه جنبينا قدامي قدامك ورايا وراك بتاعي بتاعك بتاعنا قالي قالوا قلتله قالتلي بقيت بقى كده كدا ازاي فين امتى ايه مين حاجه حاجات كتير قوي جامد خالص برضه برده يعني'.split(' '); // v180: everyday Egyptian words (one was turned into the name Hilkiah on 2026-12-12)
   function nameIdx(){
     if(NAMEIDX)return NAMEIDX;
     var m={},keys=[];Object.keys(window.BIBLE_NAMES||{}).forEach(function(a){var n=normAr(a);if(n&&!m[n]){m[n]={ar:a,en:window.BIBLE_NAMES[a]};keys.push(n)}});
@@ -1776,10 +1783,18 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
     return w}
   function arTricky(ar){var n=normAr(ar).split(' ');return n.filter(function(x){return TRICKY_AR.indexOf(x)>=0||TRICKY_AR.indexOf(x.replace(/^[وف]/,''))>=0})[0]||''}
   // v182: one Sonnet request. first = Haiku's English when Sonnet is asked after Haiku (null when both start together); ms = the most Sonnet may take before Haiku's line is kept
-  async function sonnetAsk(msgs,first,why,ms){var t0=Date.now(),m2=msgs.map(function(x){return {role:x.role,content:x.content}});
-    m2[m2.length-1].content+=first?'\n\nA faster model already translated the NEW sentence as: "'+first.replace(/"/g,"'")+'". It is flagged for a second look because of '+why.join(', ')+'. Translate the NEW sentence yourself, carefully, with the rules above: keep the first translation where it is right, correct what is wrong, and leave out words that were plainly misheard rather than guess. Reply with JSON only: {"new":"..."}':'\n\nThis sentence holds a word with two meanings ('+why.join(', ')+'). Translate the NEW sentence carefully with the rules above, and leave out words that were plainly misheard rather than guess. Reply with JSON only: {"new":"..."}';
+  // v186: Mina 2026-12-13 06:40: "شهر آآ مليان" (a month full) came out as "the month of Midian" from Haiku and "the month of Kiahk" from Sonnet: both swapped a plain word for a name. Sonnet is told to translate plain words as they are, never to bring in a name, feast or topic that is not in the sentence, and is told which words the first model swapped although they are ordinary words
+  var SONNET_PLAIN=' Read every Arabic word of the NEW sentence as it is first: when a word is an ordinary Arabic or Egyptian word, translate that ordinary meaning, even if the first translation turned it into a name. Never bring in a name, feast, month or topic that is not in the NEW sentence, even if it came up earlier.';
+  function plainSwaps(o){var out=[];try{(o&&Array.isArray(o.fixes)?o.fixes:[]).forEach(function(fx){if(Array.isArray(fx)&&fx.length===2){var h=fixKey(String(fx[0])).split(' ');if(h.length&&!h.some(function(w){return oddWord(w)}))out.push(String(fx[0]))}})}catch(e){}return out}
+  async function sonnetAsk(msgs,first,why,ms,plain){var t0=Date.now(),m2=msgs.map(function(x){return {role:x.role,content:x.content}});
+    var pl=SONNET_PLAIN+(plain&&plain.length?' The first translation changed '+plain.map(function(w){return '"'+w+'"'}).join(', ')+' although '+(plain.length>1?'they are ordinary words':'it is an ordinary word')+': translate '+(plain.length>1?'them':'it')+' as said.':'');
+    m2[m2.length-1].content+=first?'\n\nA faster model already translated the NEW sentence as: "'+first.replace(/"/g,"'")+'". It is flagged for a second look because of '+why.join(', ')+'. Translate the NEW sentence yourself, carefully, with the rules above: keep the first translation where it is right, correct what is wrong, and leave out words that were plainly misheard rather than guess.'+pl+' Reply with JSON only: {"new":"..."}':'\n\nThis sentence holds a word with two meanings ('+why.join(', ')+'). Translate the NEW sentence carefully with the rules above, and leave out words that were plainly misheard rather than guess.'+pl+' Reply with JSON only: {"new":"..."}';
     var r=await claudeCall(m2,300,0.2,ms,null,SONNET_MODEL);var mm=String(r.text||'').match(/\{[\s\S]*\}/),nw='';if(mm){try{var oo=JSON.parse(mm[0]);if(oo&&typeof oo.new==='string')nw=oo.new.trim()}catch(e){}}
     var u=r.usage||{};return {nw:nw,s:((Date.now()-t0)/1000).toFixed(1),tk:(u.input_tokens||0)+'/'+(u.output_tokens||0)+' tokens'}}
+  var SONNET_FREE='I God Lord Christ Jesus Holy Spirit Father Son Church Amen Saint St Our Your His He Him Christian Christians Bible Gospel Psalm Lady Virgin Mary'.split(' ');
+  function sonnetAdds(en,nw,msgs,plain){ // v186: when the first model swapped an ordinary word, a capitalised word Sonnet brings in from the earlier sentences (not in Haiku's line) is the topic carried over, not what was said
+    if(!plain||!plain.length)return [];var ctx=(msgs||[]).map(function(m){return String(m.content||'')}).join(' ').toLowerCase(),low=String(en).toLowerCase();
+    return String(nw).split(/[^A-Za-z]+/).filter(function(w){return w&&/^[A-Z]/.test(w)&&SONNET_FREE.indexOf(w)<0&&low.indexOf(w.toLowerCase())<0&&ctx.indexOf(w.toLowerCase())>=0})}
   function sonnetOk(en,nw){var a=en.split(/\s+/).length,b=nw.split(/\s+/).length;return !!nw&&!AR.test(nw)&&b<=a*2+4&&b>=Math.max(1,a*0.4-2)}
   var SONNET_CAP=2500,SONNET_WAIT=1500; // v182: Mina 2026-12-12 worried about speed: Sonnet asked after Haiku gets 2.5 s at most; Sonnet started together with Haiku gets 1.5 s more once Haiku is done; otherwise Haiku's line shows
   async function secondLook(ar,en,o,msgs,deadline,named,early){
@@ -1790,8 +1805,10 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
       dbg('SONNET (started with Haiku: '+early.why+') '+(res.nw===en?'same as Haiku':'changed it')+', '+res.s+' s in all, waited '+((Date.now()-t1)/1000).toFixed(1)+' s after Haiku, '+res.tk+(res.nw===en?'':': '+en.slice(0,80)+' -> '+res.nw.slice(0,80)));return res.nw}
     var why=riskWhy(ar,en,o,named);if(!why.length)return en;
     if(deadline&&Date.now()+SONNET_CAP+500>deadline){dbg('SONNET skipped (no time left): '+why.join(', '));return en}
-    try{var r=await sonnetAsk(msgs,en,why,SONNET_CAP);
+    var plain=plainSwaps(o);if(plain.length)dbg('SONNET told these are ordinary words: '+plain.join(', '));
+    try{var r=await sonnetAsk(msgs,en,why,SONNET_CAP,plain);
       if(!sonnetOk(en,r.nw)){dbg('SONNET second look ('+why.join(', ')+') unusable, Haiku kept, '+r.s+' s, '+r.tk);return en}
+      var addw=sonnetAdds(en,r.nw,msgs,plain);if(addw.length&&r.nw!==en){dbg('SONNET second look ('+why.join(', ')+') brought in '+addw.join(', ')+' from the earlier sentences in place of an ordinary word, Haiku kept, '+r.s+' s: '+r.nw.slice(0,80));return en}
       dbg('SONNET second look ('+why.join(', ')+') '+(r.nw===en?'kept the same':'changed it')+' in '+r.s+' s, '+r.tk+(r.nw===en?'':': '+en.slice(0,80)+' -> '+r.nw.slice(0,80)));return r.nw}
     catch(e){dbg('SONNET second look '+(/abort/i.test(String(e&&(e.name||e.message)))?'took over '+(SONNET_CAP/1000)+' s':'failed ('+String(e&&e.message||e).slice(0,60)+')')+', Haiku kept');return en}
   }
@@ -3383,6 +3400,7 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
         askTap(function(){try{c.resume().then(ok,ok)}catch(e){ok()}},'This device needs one touch before it can listen.');},2500);
     });
   }
+  var ZERO={ms:0,at:0}; // v186: exact silence from the microphone
   var MICT0=0; // v174: when Start was pressed, until the first sound arrives
   async function startWhisper(retrying,mediaEl){
     var mode=S.get('micMode','room'),direct=mode!=='room';
@@ -3390,6 +3408,9 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
     if(mode==='tab')return startTabAudio();
     // v174: each step of opening the sound is timed in the log (MIC ...), so a slow start shows which step was slow
     var t0=Date.now(),kept=retrying?null:premicTake(mode);
+    if(kept){var pc0=PREMIC.ctx,cut=pc0&&pc0.state!=='running'&&pc0.state!=='suspended',mt=false;try{mt=kept.getAudioTracks().some(function(t){return t.muted||t.readyState!=='live'})}catch(e){}
+      // v186: Mina 2026-12-13 06:36: the iPhone had cut the microphone kept from the start screen (sound system "interrupted"), the app used it anyway and heard 20 s of pure silence. A cut one is never used: the microphone is opened again
+      if(cut||mt){dbg('MIC CUT: the microphone kept from the start screen was cut by the device ('+(cut?'sound system '+pc0.state:'microphone muted')+'), opening it again');try{kept.getTracks().forEach(function(t){t.stop()})}catch(e){}try{var pcx=premicTakeCtx();pcx&&pcx.close()}catch(e){}kept=null}}
     if(kept){stream=kept;dbg('MIC already open from the start screen: no wait')}
     else{
       var pre=new (window.AudioContext||window.webkitAudioContext)(); // created inside the tap so iOS allows sound; recreated after the mic is open so the rate matches
@@ -3467,6 +3488,8 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
       if(MICT0){dbg('MIC first sound arrived '+((Date.now()-MICT0)/1000).toFixed(1)+' s after Start');MICT0=0}
       var d=e.inputBuffer.getChannelData(0),sum=0;for(var i=0;i<d.length;i++)sum+=d[i]*d[i];
       var rms=Math.sqrt(sum/d.length),now=Date.now();
+      // v186: a working microphone is never perfectly silent (even a quiet room gives a little). 3 s of exact zeros means the device cut it: open it again (at most once every 20 s; not for a shared tab, which is silent whenever the video is paused)
+      if(sum===0&&!paused&&!replayEl&&S.get('micMode','room')!=='tab'){ZERO.ms+=FRAME_MS;if(ZERO.ms>=3000&&now-ZERO.at>20000){ZERO.at=now;ZERO.ms=0;dbg('MIC SILENT: 3 s with no sound at all from the microphone (the device cut it), opening it again');setTimeout(function(){if(running)restartAudio('The microphone gave no sound')},0)}}else ZERO.ms=0;
       if(paused){audioFrames++;buf=[];bufLen=0;energy=[];chunkMs=0;speechSamples=0;sinceVoiceMs=0;try{meterTick(0,false,now);lowReset()}catch(x){}return}
       // voice = clearly louder than the quiet moments, and not tiny next to the loudest recent speech
       // the noise floor only learns from quiet moments and never rises while someone is talking (a long sentence must not become "noise")
