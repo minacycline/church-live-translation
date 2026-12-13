@@ -11,6 +11,7 @@
         askTap(function(){try{c.resume().then(ok,ok)}catch(e){ok()}},'This device needs one touch before it can listen.');},2500);
     });
   }
+  var ZERO={ms:0,at:0}; // v186: exact silence from the microphone
   var MICT0=0; // v174: when Start was pressed, until the first sound arrives
   async function startWhisper(retrying,mediaEl){
     var mode=S.get('micMode','room'),direct=mode!=='room';
@@ -18,6 +19,9 @@
     if(mode==='tab')return startTabAudio();
     // v174: each step of opening the sound is timed in the log (MIC ...), so a slow start shows which step was slow
     var t0=Date.now(),kept=retrying?null:premicTake(mode);
+    if(kept){var pc0=PREMIC.ctx,cut=pc0&&pc0.state!=='running'&&pc0.state!=='suspended',mt=false;try{mt=kept.getAudioTracks().some(function(t){return t.muted||t.readyState!=='live'})}catch(e){}
+      // v186: Mina 2026-12-13 06:36: the iPhone had cut the microphone kept from the start screen (sound system "interrupted"), the app used it anyway and heard 20 s of pure silence. A cut one is never used: the microphone is opened again
+      if(cut||mt){dbg('MIC CUT: the microphone kept from the start screen was cut by the device ('+(cut?'sound system '+pc0.state:'microphone muted')+'), opening it again');try{kept.getTracks().forEach(function(t){t.stop()})}catch(e){}try{var pcx=premicTakeCtx();pcx&&pcx.close()}catch(e){}kept=null}}
     if(kept){stream=kept;dbg('MIC already open from the start screen: no wait')}
     else{
       var pre=new (window.AudioContext||window.webkitAudioContext)(); // created inside the tap so iOS allows sound; recreated after the mic is open so the rate matches
@@ -95,6 +99,8 @@
       if(MICT0){dbg('MIC first sound arrived '+((Date.now()-MICT0)/1000).toFixed(1)+' s after Start');MICT0=0}
       var d=e.inputBuffer.getChannelData(0),sum=0;for(var i=0;i<d.length;i++)sum+=d[i]*d[i];
       var rms=Math.sqrt(sum/d.length),now=Date.now();
+      // v186: a working microphone is never perfectly silent (even a quiet room gives a little). 3 s of exact zeros means the device cut it: open it again (at most once every 20 s; not for a shared tab, which is silent whenever the video is paused)
+      if(sum===0&&!paused&&!replayEl&&S.get('micMode','room')!=='tab'){ZERO.ms+=FRAME_MS;if(ZERO.ms>=3000&&now-ZERO.at>20000){ZERO.at=now;ZERO.ms=0;dbg('MIC SILENT: 3 s with no sound at all from the microphone (the device cut it), opening it again');setTimeout(function(){if(running)restartAudio('The microphone gave no sound')},0)}}else ZERO.ms=0;
       if(paused){audioFrames++;buf=[];bufLen=0;energy=[];chunkMs=0;speechSamples=0;sinceVoiceMs=0;try{meterTick(0,false,now);lowReset()}catch(x){}return}
       // voice = clearly louder than the quiet moments, and not tiny next to the loudest recent speech
       // the noise floor only learns from quiet moments and never rises while someone is talking (a long sentence must not become "noise")
