@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v190">
+<meta name="build" content="v191">
 <base href="../">
 <meta name="view" content="admin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -462,7 +462,7 @@ body.tst.userview:not(.running) #gear{display:none!important}
 <div id="closing" hidden><div id="closingLine">Glory be to God Forever, Amen!</div><div id="closingBtns"><button type="button" id="closeBack">Return</button><button type="button" id="closeNew">Start over</button></div></div>
 <div id="alert"></div>
 <div id="resume" hidden><button type="button" id="resumeBtn">Tap to resume translation</button><div id="resumeWhy"></div></div>
-<div id="liveTag" aria-hidden="true"><span id="liveTagA">Live Translation</span><span id="liveTagB">Translated live, so a few words may be off. Thank you for your patience.</span></div>
+<div id="liveTag" aria-hidden="true"><span id="liveTagA">Live Translation</span><span id="liveTagB">Translated live, so a few words may be off.</span></div>
 <div id="betaNote" aria-hidden="true"><span id="betaNoteA"></span><span id="betaNoteB">Captions run a few seconds behind the speaker. The AI listens to the full sentence first, so it translates the meaning, not word by word.</span></div>
 <div id="viewTag" aria-hidden="true">Live Translation</div>
 <header>
@@ -2198,8 +2198,8 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   // English to Arabic hears English (Soniox, English hint, no Soniox translation) and Claude writes formal Arabic (فصحى), shown right to left.
   // Step 1 of 2: no fixed prayers or Bible verses yet in this direction (step 2). v169 added Bible verses as a wording guide, v175 the fixed prayers (litEA).
   var DIR='ae',DIRSET=false;
-  var EA_TXT={tagA:'ترجمة فورية',tagB:'الترجمة فورية، لذا قد لا تكون بعض الكلمات دقيقة. شكرًا لصبركم.',tip:'الترجمة تظهر بعد المتحدث بثوانٍ قليلة. الذكاء الاصطناعي يسمع الجملة كاملة أولًا ليترجم المعنى، لا كلمة بكلمة.',low:'المتحدث بعيد عن الميكروفون. قد لا تُسمع بعض الكلمات.',close:'المجد لله إلى الأبد، آمين!',change:'إنجليزي ← عربي · تغيير'};
-  var AE_TXT={tagA:'Live Translation',tagB:'Translated live, so a few words may be off. Thank you for your patience.',tip:'Captions run a few seconds behind the speaker. The AI listens to the full sentence first, so it translates the meaning, not word by word.',low:'Speaker is far from the microphone. Some words may be missed.',close:'Glory be to God Forever, Amen!',change:'Arabic → English · Change'};
+  var EA_TXT={tagA:'ترجمة فورية',tagB:'الترجمة فورية، لذا قد لا تكون بعض الكلمات دقيقة.',tip:'الترجمة تظهر بعد المتحدث بثوانٍ قليلة. الذكاء الاصطناعي يسمع الجملة كاملة أولًا ليترجم المعنى، لا كلمة بكلمة.',low:'المتحدث بعيد عن الميكروفون. قد لا تُسمع بعض الكلمات.',close:'المجد لله إلى الأبد، آمين!',change:'إنجليزي ← عربي · تغيير'};
+  var AE_TXT={tagA:'Live Translation',tagB:'Translated live, so a few words may be off.',tip:'Captions run a few seconds behind the speaker. The AI listens to the full sentence first, so it translates the meaning, not word by word.',low:'Speaker is far from the microphone. Some words may be missed.',close:'Glory be to God Forever, Amen!',change:'Arabic → English · Change'};
   function isEA(){return DIR==='ea'}
   function dirText(){return DIR==='ea'?EA_TXT:AE_TXT}
   function applyDir(d,quiet){
