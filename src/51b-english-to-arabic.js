@@ -12,7 +12,7 @@
     try{document.body.classList.toggle('ea',ea)}catch(e){}
     try{var e1=$('en');if(ea){e1.setAttribute('dir','rtl');e1.setAttribute('lang','ar')}else{e1.removeAttribute('dir');e1.removeAttribute('lang')}}catch(e){}
     try{var g=$('liveTag');if(g&&!g.classList.contains('weak')){$('liveTagA').textContent=T.tagA;$('liveTagB').textContent=T.tagB}else if(g)holdNote(g.title||'weak');g.setAttribute('dir',ea?'rtl':'ltr')}catch(e){}
-    try{MIC_TIP=T.tip;MIC_LOW=T.low;var bn=$('betaNote');if(bn&&bn.classList.contains('low'))$('betaNoteB').textContent=T.low;else tipFit()}catch(e){}
+    try{MIC_TIP=T.tip;MIC_LOW=T.low;var bn=$('betaNote');if(bn&&bn.classList.contains('low'))$('betaNoteB').textContent=T.low;else tipFit(true)}catch(e){}
     try{$('closingLine').textContent=T.close;$('closingLine').setAttribute('dir',ea?'rtl':'ltr')}catch(e){}
     try{$('dirPick').classList.add('picked');$('dirAE').className='dpBtn '+(ea?'off':'on');$('dirEA').className='dpBtn '+(ea?'on':'off');document.body.classList.add('dirset')}catch(e){} // v164: the choice stays on the same screen, the chosen box grows and the other greys out
     if(ea)setTimeout(function(){try{enIndex()}catch(e){}try{litIndex()}catch(e){}},400); // v168: the English verse index is built before Start, not on the first sentence
