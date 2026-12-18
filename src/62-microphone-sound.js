@@ -48,9 +48,13 @@
   // Three speech windows in a row quieter than -36 dB on average = the speaker is far from the microphone: the bottom tag says so.
   // It clears after two speech windows at -33 dB or louder, or after about 20 s with nobody speaking.
   // Measured on the saved reports up to 26 Nov 2026: the church sermon of 22 Nov sat at about -23 dB (never under -36), one quiet test on 20 Nov sat at -41 dB.
-  var MIC_TIP='Best accuracy when the speaker is close to the microphone.',MIC_LOW='Speaker is far from the microphone. Some words may be missed.';
+  // v190 (Mina 2026-12-18, people asked why it is slow): the bottom tip explains the delay instead of the microphone tip. A screen too narrow for the full line (it would end in ...) gets the short line with the same meaning, in English or Arabic.
+  var TIP_SHORT={'Captions run a few seconds behind the speaker. The AI listens to the full sentence first, so it translates the meaning, not word by word.':'Short delay: the AI hears the full sentence to translate the meaning.','الترجمة تظهر بعد المتحدث بثوانٍ قليلة. الذكاء الاصطناعي يسمع الجملة كاملة أولًا ليترجم المعنى، لا كلمة بكلمة.':'تأخير قصير: الذكاء الاصطناعي يسمع الجملة كاملة ليترجم المعنى.'};
+  function tipFit(){try{var n=$('betaNote'),b=$('betaNoteB');if(!b||(n&&n.classList.contains('low')))return;if(b.textContent!==MIC_TIP)b.textContent=MIC_TIP;if(TIP_SHORT[MIC_TIP]&&b.scrollWidth>b.clientWidth+1)b.textContent=TIP_SHORT[MIC_TIP]}catch(e){}}
+  try{window.addEventListener('resize',function(){tipFit()});new MutationObserver(function(){tipFit()}).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){}
+  var MIC_TIP='Captions run a few seconds behind the speaker. The AI listens to the full sentence first, so it translates the meaning, not word by word.',MIC_LOW='Speaker is far from the microphone. Some words may be missed.';
   var LOWS={at:0,n:0,v:0,sum:0,low:0,good:0,quiet:0,on:false};
-  function lowShow(on){if(LOWS.on===on)return;LOWS.on=on;try{var n=$('betaNote'),b=$('betaNoteB');if(n)n.classList.toggle('low',on);if(b)b.textContent=on?MIC_LOW:MIC_TIP}catch(e){}}
+  function lowShow(on){if(LOWS.on===on)return;LOWS.on=on;try{var n=$('betaNote'),b=$('betaNoteB');if(n)n.classList.toggle('low',on);if(b){if(on)b.textContent=MIC_LOW;else tipFit()}}catch(e){}}
   function lowReset(){LOWS.at=0;LOWS.n=0;LOWS.v=0;LOWS.sum=0;LOWS.low=0;LOWS.good=0;LOWS.quiet=0;lowShow(false)}
   function lowTick(rms,voice,now){
     if(!LOWS.at)LOWS.at=now;LOWS.n++;if(voice)LOWS.v++;LOWS.sum+=rms;

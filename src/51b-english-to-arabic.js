@@ -3,8 +3,8 @@
   // English to Arabic hears English (Soniox, English hint, no Soniox translation) and Claude writes formal Arabic (فصحى), shown right to left.
   // Step 1 of 2: no fixed prayers or Bible verses yet in this direction (step 2). v169 added Bible verses as a wording guide, v175 the fixed prayers (litEA).
   var DIR='ae',DIRSET=false;
-  var EA_TXT={tagA:'ترجمة فورية',tagB:'الترجمة فورية، لذا قد لا تكون بعض الكلمات دقيقة. شكرًا لصبركم.',tip:'أفضل دقة عندما يكون المتحدث قريبًا من الميكروفون.',low:'المتحدث بعيد عن الميكروفون. قد لا تُسمع بعض الكلمات.',close:'المجد لله إلى الأبد، آمين!',change:'إنجليزي ← عربي · تغيير'};
-  var AE_TXT={tagA:'Live Translation',tagB:'Translated live, so a few words may be off. Thank you for your patience.',tip:'Best accuracy when the speaker is close to the microphone.',low:'Speaker is far from the microphone. Some words may be missed.',close:'Glory be to God Forever, Amen!',change:'Arabic → English · Change'};
+  var EA_TXT={tagA:'ترجمة فورية',tagB:'الترجمة فورية، لذا قد لا تكون بعض الكلمات دقيقة. شكرًا لصبركم.',tip:'الترجمة تظهر بعد المتحدث بثوانٍ قليلة. الذكاء الاصطناعي يسمع الجملة كاملة أولًا ليترجم المعنى، لا كلمة بكلمة.',low:'المتحدث بعيد عن الميكروفون. قد لا تُسمع بعض الكلمات.',close:'المجد لله إلى الأبد، آمين!',change:'إنجليزي ← عربي · تغيير'};
+  var AE_TXT={tagA:'Live Translation',tagB:'Translated live, so a few words may be off. Thank you for your patience.',tip:'Captions run a few seconds behind the speaker. The AI listens to the full sentence first, so it translates the meaning, not word by word.',low:'Speaker is far from the microphone. Some words may be missed.',close:'Glory be to God Forever, Amen!',change:'Arabic → English · Change'};
   function isEA(){return DIR==='ea'}
   function dirText(){return DIR==='ea'?EA_TXT:AE_TXT}
   function applyDir(d,quiet){
@@ -12,7 +12,7 @@
     try{document.body.classList.toggle('ea',ea)}catch(e){}
     try{var e1=$('en');if(ea){e1.setAttribute('dir','rtl');e1.setAttribute('lang','ar')}else{e1.removeAttribute('dir');e1.removeAttribute('lang')}}catch(e){}
     try{var g=$('liveTag');if(g&&!g.classList.contains('weak')){$('liveTagA').textContent=T.tagA;$('liveTagB').textContent=T.tagB}else if(g)holdNote(g.title||'weak');g.setAttribute('dir',ea?'rtl':'ltr')}catch(e){}
-    try{MIC_TIP=T.tip;MIC_LOW=T.low;var bn=$('betaNote');$('betaNoteB').textContent=bn&&bn.classList.contains('low')?T.low:T.tip}catch(e){}
+    try{MIC_TIP=T.tip;MIC_LOW=T.low;var bn=$('betaNote');if(bn&&bn.classList.contains('low'))$('betaNoteB').textContent=T.low;else tipFit()}catch(e){}
     try{$('closingLine').textContent=T.close;$('closingLine').setAttribute('dir',ea?'rtl':'ltr')}catch(e){}
     try{$('dirPick').classList.add('picked');$('dirAE').className='dpBtn '+(ea?'off':'on');$('dirEA').className='dpBtn '+(ea?'on':'off');document.body.classList.add('dirset')}catch(e){} // v164: the choice stays on the same screen, the chosen box grows and the other greys out
     if(ea)setTimeout(function(){try{enIndex()}catch(e){}try{litIndex()}catch(e){}},400); // v168: the English verse index is built before Start, not on the first sentence
