@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v191">
+<meta name="build" content="v192">
 <base href="../">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2206,7 +2206,7 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
     try{document.body.classList.toggle('ea',ea)}catch(e){}
     try{var e1=$('en');if(ea){e1.setAttribute('dir','rtl');e1.setAttribute('lang','ar')}else{e1.removeAttribute('dir');e1.removeAttribute('lang')}}catch(e){}
     try{var g=$('liveTag');if(g&&!g.classList.contains('weak')){$('liveTagA').textContent=T.tagA;$('liveTagB').textContent=T.tagB}else if(g)holdNote(g.title||'weak');g.setAttribute('dir',ea?'rtl':'ltr')}catch(e){}
-    try{MIC_TIP=T.tip;MIC_LOW=T.low;var bn=$('betaNote');if(bn&&bn.classList.contains('low'))$('betaNoteB').textContent=T.low;else tipFit()}catch(e){}
+    try{MIC_TIP=T.tip;MIC_LOW=T.low;var bn=$('betaNote');if(bn&&bn.classList.contains('low'))$('betaNoteB').textContent=T.low;else tipFit(true)}catch(e){}
     try{$('closingLine').textContent=T.close;$('closingLine').setAttribute('dir',ea?'rtl':'ltr')}catch(e){}
     try{$('dirPick').classList.add('picked');$('dirAE').className='dpBtn '+(ea?'off':'on');$('dirEA').className='dpBtn '+(ea?'on':'off');document.body.classList.add('dirset')}catch(e){} // v164: the choice stays on the same screen, the chosen box grows and the other greys out
     if(ea)setTimeout(function(){try{enIndex()}catch(e){}try{litIndex()}catch(e){}},400); // v168: the English verse index is built before Start, not on the first sentence
@@ -3345,11 +3345,13 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   // Measured on the saved reports up to 26 Nov 2026: the church sermon of 22 Nov sat at about -23 dB (never under -36), one quiet test on 20 Nov sat at -41 dB.
   // v190 (Mina 2026-12-18, people asked why it is slow): the bottom tip explains the delay instead of the microphone tip. A screen too narrow for the full line (it would end in ...) gets the short line with the same meaning, in English or Arabic.
   var TIP_SHORT={'Captions run a few seconds behind the speaker. The AI listens to the full sentence first, so it translates the meaning, not word by word.':'Short delay: the AI hears the full sentence to translate the meaning.','الترجمة تظهر بعد المتحدث بثوانٍ قليلة. الذكاء الاصطناعي يسمع الجملة كاملة أولًا ليترجم المعنى، لا كلمة بكلمة.':'تأخير قصير: الذكاء الاصطناعي يسمع الجملة كاملة ليترجم المعنى.'};
-  function tipFit(){try{var n=$('betaNote'),b=$('betaNoteB');if(!b||(n&&n.classList.contains('low')))return;if(b.textContent!==MIC_TIP)b.textContent=MIC_TIP;if(TIP_SHORT[MIC_TIP]&&b.scrollWidth>b.clientWidth+1)b.textContent=TIP_SHORT[MIC_TIP]}catch(e){}}
+  // v192: the body class changes about 11 times a second while listening (the meter); only measure again when the text, screen size or screen state changed
+  var TIPK='';
+  function tipFit(force){try{var n=$('betaNote'),b=$('betaNoteB');if(!b||(n&&n.classList.contains('low')))return;var c=document.body.classList,k=MIC_TIP+'|'+innerWidth+'x'+innerHeight+'|'+['running','viewing','noframe','ea'].map(function(x){return c.contains(x)?1:0}).join('');if(!force&&k===TIPK)return;TIPK=k;if(b.textContent!==MIC_TIP)b.textContent=MIC_TIP;if(TIP_SHORT[MIC_TIP]&&b.scrollWidth>b.clientWidth+1)b.textContent=TIP_SHORT[MIC_TIP]}catch(e){}}
   try{window.addEventListener('resize',function(){tipFit()});new MutationObserver(function(){tipFit()}).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){}
   var MIC_TIP='Captions run a few seconds behind the speaker. The AI listens to the full sentence first, so it translates the meaning, not word by word.',MIC_LOW='Speaker is far from the microphone. Some words may be missed.';
   var LOWS={at:0,n:0,v:0,sum:0,low:0,good:0,quiet:0,on:false};
-  function lowShow(on){if(LOWS.on===on)return;LOWS.on=on;try{var n=$('betaNote'),b=$('betaNoteB');if(n)n.classList.toggle('low',on);if(b){if(on)b.textContent=MIC_LOW;else tipFit()}}catch(e){}}
+  function lowShow(on){if(LOWS.on===on)return;LOWS.on=on;try{var n=$('betaNote'),b=$('betaNoteB');if(n)n.classList.toggle('low',on);if(b){if(on)b.textContent=MIC_LOW;else tipFit(true)}}catch(e){}}
   function lowReset(){LOWS.at=0;LOWS.n=0;LOWS.v=0;LOWS.sum=0;LOWS.low=0;LOWS.good=0;LOWS.quiet=0;lowShow(false)}
   function lowTick(rms,voice,now){
     if(!LOWS.at)LOWS.at=now;LOWS.n++;if(voice)LOWS.v++;LOWS.sum+=rms;
