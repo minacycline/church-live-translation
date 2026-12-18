@@ -135,7 +135,7 @@ async def main():
         check("learned fix refused when the words do not sound alike", bool(w["s1"]) and bool(w["s3"]), w); check("learned fix refused when it only drops 'so' or 'and'", bool(w["s2"]), w)
         check("learned fix still allowed for a real mishearing", w["s4"] == "" and w["s5"] == "", w)
         AP = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "approved.json"), encoding="utf-8"))["cases"]
-        pg = await page(); ap = await pg.evaluate("(c)=>c.map(x=>window.__h.fix(x.heard))", AP); await pg.close()
+        pg = await page(); ap = await pg.evaluate("(c)=>c.map(x=>{const R=Date;if(x.date){const T=new R(x.date+'T12:00:00').getTime();window.Date=class extends R{constructor(...a){if(a.length)super(...a);else super(T)}static now(){return T}}}try{return window.__h.fix(x.heard)}finally{window.Date=R}})", AP)  # v190: a case with a date runs as on that day (the month repair only knows this month and its neighbours); await pg.close()
         for c, out in zip(AP, ap):
             check("approved fix kept: " + c["name"], c["must"] in out and (not c.get("never") or c["never"] not in out), out)
         HEN = "How often I would have gathered your children together, even as a hen gathers her chicks under her wings, and you would not!"
