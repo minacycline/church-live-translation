@@ -182,6 +182,10 @@ async def main():
         await pg.close()
         check("top: Live Translation and the patience note; bottom: the church name and the microphone tip", g["normal"] == "block" and g["weak"] == "block" and g["top"] == "Live TranslationTranslated live, so a few words may be off." and g["note"] == "St. George Coptic Orthodox Church of Norristown, PA" and g["title"] == g["note"] and g["tip"] in ("Captions run a few seconds behind the speaker. The AI listens to the full sentence first, so it translates the meaning, not word by word.", "Short delay: the AI hears the full sentence to translate the meaning."), g)
         pg = await page()
+        q = await pg.evaluate("""async()=>{const W=t=>new Promise(r=>setTimeout(r,t)),b=document.getElementById('betaNoteB'),B=document.body;B.classList.add('running');await W(60);const full=b.textContent;b.textContent='X';for(let i=0;i<20;i++){B.classList.add('listening');await W(0)}const kept=b.textContent;B.classList.add('ea');await W(60);const refit=b.textContent;B.classList.remove('ea','running');return {full,kept,refit}}""")
+        await pg.close()
+        check("bottom note is not measured again on every meter tick, only when the screen changes", q["kept"] == "X" and q["refit"] != "X" and len(q["full"]) > 20, q)
+        pg = await page()
         m = await pg.evaluate("""()=>{const H=window.__h,B=()=>document.getElementById('betaNoteB').textContent,C=()=>document.getElementById('betaNote').classList.contains('low');let t=1e6;const feed=(sec,rms,voiced)=>{for(let i=0;i<sec*10;i++){t+=100;H.low.tick(rms,(i%10)<voiced*10,t)}};
           H.low.reset();feed(60,0.07,0.9);const loud=C();feed(30,0.0005,0);const silent=C();feed(6.5,0.009,0.8);const early=C();feed(6,0.009,0.8);const far=C(),farTxt=B();feed(30,0.0005,0);const hush=C();
           feed(12,0.009,0.8);const far2=C();feed(9,0.07,0.9);const back=C(),backTxt=B();feed(12,0.009,0.8);H.low.reset();const reset=C();
