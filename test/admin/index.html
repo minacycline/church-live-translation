@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v193">
+<meta name="build" content="v194">
 <base href="../../">
 <meta name="view" content="admin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1990,7 +1990,10 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   async function healthAtStart(){
     var res=await healthCheck(),bad=res.filter(function(x){return !x.ok});
     dbg('HEALTH '+res.map(function(x){return x.n+':'+(x.ok?'ok':'FAIL '+x.m)}).join(' | '));
-    if(bad.length&&running)showAlert('PROBLEM: '+bad.map(function(x){return x.n+' - '+x.m}).join('\n')+'\n(tap to hide)',false,0,true);
+    // v194 (Mina 2026-12-20: a PROBLEM banner at the top on a slow start "almost led me to believe it wasn't working"; it was the start-up check timing out on weak Wi-Fi while everything then worked). A check that only failed to reach the internet shows nothing: if the translator really fails, the normal calm notice appears. Only a real problem (credit, key, limit) is shown, and the full text only on the admin page.
+    var real=bad.filter(function(x){return !/Load failed|Failed to fetch|did not answer|timed? ?out|network|abort|NetworkError|cannot reach/i.test(x.m||'')});
+    if(bad.length&&!real.length){dbg('HEALTH slow network at start: not shown on screen, the real translations decide');return}
+    if(real.length&&running)showAlert(document.body.classList.contains('admin')?'PROBLEM: '+real.map(function(x){return x.n+' - '+x.m}).join('\n')+'\n(tap to hide)':'Translation is not available right now.',false,0,true);
   }
   // does the web address hold a newer version of the app than the one on screen?
   async function updateCheck(){
