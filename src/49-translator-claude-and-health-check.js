@@ -61,7 +61,18 @@
   // v94: the Soniox key lives on the church server too. Each time the app opens the live line it asks the server for a short-lived Soniox key,
   // so no device needs a key pasted. A key pasted on a device in the past is used only if the server cannot give one.
   function sxHaveKey(){return !!CLAUDE_PROXY||!!S.get('sonioxKey','')}
+  // v193 (Mina 2026-12-20: every start took about 20 s on the church Wi-Fi): the short-lived hearing key is asked for on the start screen, as soon as the microphone is open, so Start does not wait for a slow church server
+  var SXPRE=null;
+  function sxPrefetch(){try{if(!CLAUDE_PROXY||running)return;if(SXPRE&&!SXPRE.err&&Date.now()-SXPRE.t<40000)return;var o={t:Date.now()};SXPRE=o;
+    o.p=sxKeyFetch().then(function(k){o.k=k;o.ok=Date.now();try{dbg('KEY for the hearing ready on the start screen in '+((o.ok-o.t)/1000).toFixed(1)+' s')}catch(e){}},function(e){o.err=e});
+    clearTimeout(sxPrefetch.tm);sxPrefetch.tm=setTimeout(function(){if(!running&&typeof PREMIC!=='undefined'&&PREMIC.st)sxPrefetch()},45000)}catch(e){}}
   async function sxKey(){
+    var o=SXPRE;SXPRE=null;
+    if(o&&!o.err&&!o.k&&Date.now()-o.t<15000){try{await o.p}catch(e){}} // still on its way: wait for it rather than send a second slow request
+    if(o&&o.k&&Date.now()-o.ok<45000){dbg('KEY taken from the start screen: no wait');return o.k}
+    return sxKeyFetch();
+  }
+  async function sxKeyFetch(){
     if(!CLAUDE_PROXY)return S.get('sonioxKey','');
     var r,j=null;try{var kc=typeof AbortController!=='undefined'?new AbortController():null,kt=setTimeout(function(){try{kc&&kc.abort()}catch(x){}},6000);try{r=await fetch(CLAUDE_PROXY+'/soniox-key?d='+devId()+'&ns='+CFG_NS,{method:'POST',signal:kc?kc.signal:undefined})}finally{clearTimeout(kt)}}catch(e){if(S.get('sonioxKey',''))return S.get('sonioxKey','');var ne=new Error('cannot reach the church server');ne.net=true;throw ne}
     try{j=await r.json()}catch(e){}
