@@ -307,4 +307,19 @@ body.tst:not(.running) .titlerow{justify-content:center}
 body.tst:not(.running) #title,body.tst:not(.running) #dot{display:none!important}
 body.tst:not(.running) #logo{height:clamp(88px,14vh,130px)!important;width:auto}
 body.tst.userview:not(.running) #gear{display:none!important}
+
+/* v193 (Mina 2026-12-20: the bars were too small to read on the iPad and covered the buttons): the top and bottom red bars run the whole width, their text grows with the screen (phone small, iPad and TV bigger) and reads side to side; header and footer move in by the bars' measured height (--barT, --barB set by barFit) */
+body.running:not(.viewing):not(.noframe) #liveTag,body.running:not(.viewing):not(.noframe) #betaNote{left:0;right:0;width:100%;max-width:none;margin:0;transform:none;border-radius:0;white-space:normal;text-align:center;box-sizing:border-box;overflow:visible}
+body.running:not(.viewing):not(.noframe) #liveTag{font-size:clamp(17px,3.2vmin,38px);letter-spacing:.04em;padding:.35em 1em .4em;line-height:1.3}
+body.running:not(.viewing):not(.noframe) #betaNote{font-size:clamp(16px,3vmin,36px);line-height:1.3;letter-spacing:0;padding:.35em 1em calc(.4em + env(safe-area-inset-bottom,0px))}
+body.running:not(.viewing):not(.noframe) #liveTagA,body.running:not(.viewing):not(.noframe) #liveTagB,body.running:not(.viewing):not(.noframe) #betaNoteA,body.running:not(.viewing):not(.noframe) #betaNoteB{display:inline;white-space:normal;overflow:visible;text-overflow:clip;font-size:1em;line-height:1.3;max-width:none;letter-spacing:inherit}
+body.running:not(.viewing):not(.noframe) #liveTagB,body.running:not(.viewing):not(.noframe) #betaNoteB{font-weight:400}
+body.running:not(.viewing):not(.noframe) #liveTag.weak #liveTagB,body.running:not(.viewing):not(.noframe) #betaNote.low #betaNoteB{font-weight:700}
+body.running:not(.viewing):not(.noframe) #liveTagA:not(:empty)::after,body.running:not(.viewing):not(.noframe) #betaNoteA:not(:empty)::after{content:"  \00B7  ";font-weight:400}
+body.running:not(.viewing):not(.noframe) #liveTag #liveTagB:empty{display:none}
+body.running:not(.viewing):not(.noframe) header{padding-top:calc(var(--barT,0px) + 10px)}
+body.running:not(.viewing):not(.noframe) footer{padding-bottom:calc(var(--barB,0px) + 10px)}
+body.running:not(.viewing):not(.noframe) #betaNote #betaNoteA{display:none}
+@media (max-width:600px){body.running:not(.viewing):not(.noframe) #liveTagB{display:block}body.running:not(.viewing):not(.noframe) #liveTagA:not(:empty)::after{content:none}body.running:not(.viewing):not(.noframe) #betaNote{font-size:15px}} /* phone: the two top lines stack, the bottom line fits on one row */ /* Mina 2026-12-20: the church name is not needed in the bottom bar */
+@media (max-width:640px) and (orientation:portrait){body.userview.running:not(.viewing):not(.noframe) footer{bottom:var(--barB,0px);padding-bottom:10px}html body.userview.running:not(.viewing):not(.noframe) #en #cbox{margin-bottom:calc(var(--barB,0px) + 8px)}}
 </style>

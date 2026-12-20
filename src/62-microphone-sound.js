@@ -49,12 +49,15 @@
   // It clears after two speech windows at -33 dB or louder, or after about 20 s with nobody speaking.
   // Measured on the saved reports up to 26 Nov 2026: the church sermon of 22 Nov sat at about -23 dB (never under -36), one quiet test on 20 Nov sat at -41 dB.
   // v190 (Mina 2026-12-18, people asked why it is slow): the bottom tip explains the delay instead of the microphone tip. A screen too narrow for the full line (it would end in ...) gets the short line with the same meaning, in English or Arabic.
-  var TIP_SHORT={'Captions run a few seconds behind the speaker. The AI listens to the full sentence first, so it translates the meaning, not word by word.':'Short delay: the AI hears the full sentence to translate the meaning.','الترجمة تظهر بعد المتحدث بثوانٍ قليلة. الذكاء الاصطناعي يسمع الجملة كاملة أولًا ليترجم المعنى، لا كلمة بكلمة.':'تأخير قصير: الذكاء الاصطناعي يسمع الجملة كاملة ليترجم المعنى.'};
+  var TIP_SHORT={'Captions run a few seconds behind to fully understand each sentence before translating.':'A short delay to understand each sentence first.','الترجمة تتأخر ثوانٍ قليلة لفهم كل جملة كاملة قبل ترجمتها.':'تأخير قصير لفهم كل جملة أولًا.'};
   // v192: the body class changes about 11 times a second while listening (the meter); only measure again when the text, screen size or screen state changed
   var TIPK='';
-  function tipFit(force){try{var n=$('betaNote'),b=$('betaNoteB');if(!b||(n&&n.classList.contains('low')))return;var c=document.body.classList,k=MIC_TIP+'|'+innerWidth+'x'+innerHeight+'|'+['running','viewing','noframe','ea'].map(function(x){return c.contains(x)?1:0}).join('');if(!force&&k===TIPK)return;TIPK=k;if(b.textContent!==MIC_TIP)b.textContent=MIC_TIP;if(TIP_SHORT[MIC_TIP]&&b.scrollWidth>b.clientWidth+1)b.textContent=TIP_SHORT[MIC_TIP]}catch(e){}}
+  function tipFit(force){try{var n=$('betaNote'),b=$('betaNoteB');if(!b||(n&&n.classList.contains('low')))return;var c=document.body.classList,k=MIC_TIP+'|'+innerWidth+'x'+innerHeight+'|'+['running','viewing','noframe','ea'].map(function(x){return c.contains(x)?1:0}).join('');if(!force&&k===TIPK)return;TIPK=k;if(b.textContent!==MIC_TIP)b.textContent=MIC_TIP;if(TIP_SHORT[MIC_TIP]&&innerWidth<600)b.textContent=TIP_SHORT[MIC_TIP];barFit()}catch(e){}}
+  // v193 (Mina 2026-12-20): the red bars run the full width and grow with the screen; the top buttons and the Pause row move in by the bars' real height so nothing sits under the red
+  function barFit(){try{var st=document.body.style,t=$('liveTag'),n=$('betaNote');st.setProperty('--barT',(t&&t.offsetHeight||0)+'px');st.setProperty('--barB',(n&&n.offsetHeight||0)+'px')}catch(e){}}
+  try{if(typeof ResizeObserver!=='undefined'){var BRO=new ResizeObserver(function(){barFit()});BRO.observe($('liveTag'));BRO.observe($('betaNote'))}}catch(e){}
   try{window.addEventListener('resize',function(){tipFit()});new MutationObserver(function(){tipFit()}).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){}
-  var MIC_TIP='Captions run a few seconds behind the speaker. The AI listens to the full sentence first, so it translates the meaning, not word by word.',MIC_LOW='Speaker is far from the microphone. Some words may be missed.';
+  var MIC_TIP='Captions run a few seconds behind to fully understand each sentence before translating.',MIC_LOW='Speaker is far from the microphone. Some words may be missed.';
   var LOWS={at:0,n:0,v:0,sum:0,low:0,good:0,quiet:0,on:false};
   function lowShow(on){if(LOWS.on===on)return;LOWS.on=on;try{var n=$('betaNote'),b=$('betaNoteB');if(n)n.classList.toggle('low',on);if(b){if(on)b.textContent=MIC_LOW;else tipFit(true)}}catch(e){}}
   function lowReset(){LOWS.at=0;LOWS.n=0;LOWS.v=0;LOWS.sum=0;LOWS.low=0;LOWS.good=0;LOWS.quiet=0;lowShow(false)}
