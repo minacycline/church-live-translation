@@ -118,6 +118,11 @@
   function fixNames0(txt){
     txt=monthRepair(txt);
     txt=txt.replace(/(^|\s)سرا[بج]\s+لرجل[يى]?\s+كلامك/g,function(m,a){if(/سراج لرجلي كلامك/.test(m))return m;dbg('WORD repaired: a lamp to my feet (Psalm 119:105)');return a+'سراج لرجلي كلامك'}); // v157: Sermon Debug, 22 Nov 2026
+    // v193: Sermon Debug, 20 Dec 2026 (sermon on the Virgin Mary): humility heard as "being informed" three times, "Behold" heard as a question twice, "dug through the roof" heard as a title
+    if(/العذراء|مريم|أمته|أمتة/.test(txt)){txt=txt.replace(/(^|\s)([وبلف]?)(ال)?[اإ]طلاع(?=[\s.,،!؟?:]|$)/g,function(m,a,w,l){dbg('WORD repaired: humility (heard as being informed)');return a+w+(l||'')+'اتضاع'}).replace(/(^|\s)(ك[اأ]نت\s+)مطلع[ةه](?=[\s.,،!؟?:]|$)/g,function(m,a,b){dbg('WORD repaired: humble (heard as well-informed)');return a+b+'متضعة'})}
+    txt=txt.replace(/(^|\s)هل(\s+(?:ال)?عذراء\s+(?:ت|س)?تحبل)/g,function(m,a,b){dbg('WORD repaired: Behold, the virgin shall conceive (Isaiah 7:14)');return a+'ها'+b}).replace(/(^|\s)هل(\s+[أا]نت[يِ]?\s+(?:س|ح)?تحبلين)/g,function(m,a,b){dbg('WORD repaired: Behold, you will conceive (Luke 1:31)');return a+'ها'+b});
+    txt=txt.replace(/(^|\s)(ها\s+(?:(?:ال)?عذراء|[أا]نت[يِ]?)\s+[^؟?.!]*?)[؟?]/g,'$1$2.'); // a verse, not a question
+    txt=txt.replace(/(^|\s)و?لقب(وا)?\s+(ال)?سقف/g,function(m,a){dbg('WORD repaired: they dug through the roof (Mark 2:4)');return a+'ونقبوا السقف'});
     // v144: mishearings from the 2026-11-20 sermon (the first one also on 2026-11-18)
     txt=txt.replace(/(^|\s)(?:ه[اآأ]|ل[اآأ]|[آأ])رس(\s+الحيا[ةه]\s+ال[أا]بدي[ةه])/g,function(m,a,b){dbg('WORD repaired: inherit eternal life');return a+'لأرث'+b});
     txt=txt.replace(/(^|\s)[اإ]تكتبوا\s+و?(الفريسي[يو]ن)/g,function(m,a,b){dbg('WORD repaired: the scribes and Pharisees');return a+'الكتبة و'+b});
