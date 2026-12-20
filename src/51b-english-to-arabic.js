@@ -3,8 +3,8 @@
   // English to Arabic hears English (Soniox, English hint, no Soniox translation) and Claude writes formal Arabic (فصحى), shown right to left.
   // Step 1 of 2: no fixed prayers or Bible verses yet in this direction (step 2). v169 added Bible verses as a wording guide, v175 the fixed prayers (litEA).
   var DIR='ae',DIRSET=false;
-  var EA_TXT={tagA:'ترجمة فورية',tagB:'الترجمة فورية، لذا قد لا تكون بعض الكلمات دقيقة.',tip:'الترجمة تظهر بعد المتحدث بثوانٍ قليلة. الذكاء الاصطناعي يسمع الجملة كاملة أولًا ليترجم المعنى، لا كلمة بكلمة.',low:'المتحدث بعيد عن الميكروفون. قد لا تُسمع بعض الكلمات.',close:'المجد لله إلى الأبد، آمين!',change:'إنجليزي ← عربي · تغيير'};
-  var AE_TXT={tagA:'Live Translation',tagB:'Translated live, so a few words may be off.',tip:'Captions run a few seconds behind the speaker. The AI listens to the full sentence first, so it translates the meaning, not word by word.',low:'Speaker is far from the microphone. Some words may be missed.',close:'Glory be to God Forever, Amen!',change:'Arabic → English · Change'};
+  var EA_TXT={tagA:'ترجمة فورية',tagB:'قد لا تكون بعض الكلمات دقيقة.',tip:'الترجمة تتأخر ثوانٍ قليلة لفهم كل جملة كاملة قبل ترجمتها.',low:'المتحدث بعيد عن الميكروفون. قد لا تُسمع بعض الكلمات.',close:'المجد لله إلى الأبد، آمين!',change:'إنجليزي ← عربي · تغيير'};
+  var AE_TXT={tagA:'Live Translation',tagB:'A few words may be off.',tip:'Captions run a few seconds behind to fully understand each sentence before translating.',low:'Speaker is far from the microphone. Some words may be missed.',close:'Glory be to God Forever, Amen!',change:'Arabic → English · Change'};
   function isEA(){return DIR==='ea'}
   function dirText(){return DIR==='ea'?EA_TXT:AE_TXT}
   function applyDir(d,quiet){
