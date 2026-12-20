@@ -61,7 +61,7 @@
     try{pre&&pre.close()}catch(e){}
     if(mode==='tab'||running||document.hidden){try{st.getTracks().forEach(function(t){t.stop()})}catch(e){}return [true,'Microphone is open']}
     try{var pc=new (window.AudioContext||window.webkitAudioContext)();if(pc.state==='suspended')pc.resume().catch(function(){});PREMIC.ctx=pc}catch(e){PREMIC.ctx=null}
-    PREMIC.st=st;PREMIC.mode=mode;PREMIC.at=Date.now();PREMIC.was=true;PREMIC.t=setTimeout(function(){PREMIC.was=false;premicDrop('Start was not pressed for 20 minutes')},20*60000);
+    PREMIC.st=st;PREMIC.mode=mode;PREMIC.at=Date.now();PREMIC.was=true;try{sxPrefetch()}catch(e){}PREMIC.t=setTimeout(function(){PREMIC.was=false;premicDrop('Start was not pressed for 20 minutes')},20*60000);
     return [true,'Microphone is open']}
   document.addEventListener('visibilitychange',function(){try{
     if(document.hidden){if(PREMIC.st){var w=PREMIC.was;premicDrop('the page was hidden');PREMIC.was=w}return}
