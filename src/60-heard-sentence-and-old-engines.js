@@ -16,7 +16,7 @@
     DG.trBusy=true;DG.lastTr=now;quick(fixed).then(show).catch(function(){}).then(function(){DG.trBusy=false});
   }
   async function sxCheck(){ // Soniox answers a wrong key after the line opens, so wait for its first word on the matter
-    var sk;try{sk=await sxKey()}catch(e){return [false,'no key from the church server: '+e.message]}
+    var sk;try{sk=await sxKeyFetch()}catch(e){return [false,'no key from the church server: '+e.message]}
     return new Promise(function(done){var ws,fin=false,end=function(ok,m){if(fin)return;fin=true;try{ws.onclose=null;if(ws.readyState===1)ws.send('');ws.close()}catch(e){}done([ok,m])};
       try{ws=new WebSocket('wss://stt-rt.soniox.com/transcribe-websocket',['soniox-api-key',sk])}catch(e){done([false,'could not start: '+e.message]);return}
       ws.onopen=function(){try{ws.send(JSON.stringify(sxStart()))}catch(e){}setTimeout(function(){end(true,'the live line opens and the key is accepted')},2500)};
