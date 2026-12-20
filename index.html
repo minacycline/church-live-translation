@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v192">
+<meta name="build" content="v195">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,7 +15,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://church-captions.minaypharmd.workers.dev" crossorigin>
 <link rel="preconnect" href="https://stt-rt.soniox.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap">
+<!-- v195: the font no longer holds the page back (white screen on weak Wi-Fi): the page shows at once in the device font and the font comes in when it arrives -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" media="print" onload="this.media='all'">
 <style>
 /* Palette: icon ground oxblood, parchment text, gold leaf, aged gold for quiet lines */
 :root{--bg:#2a0e10;--bg2:#1c090a;--fg:#f3e6c8;--dim:#b89d72;--gold:#d8ad55;--gold2:#8a6a34;--panel:#3a1618;--line:#5a2c2c;--red:#b5322f;--green:#9fc78f;--fs:46px}
@@ -453,14 +454,29 @@ body.tst:not(.running) .titlerow{justify-content:center}
 body.tst:not(.running) #title,body.tst:not(.running) #dot{display:none!important}
 body.tst:not(.running) #logo{height:clamp(88px,14vh,130px)!important;width:auto}
 body.tst.userview:not(.running) #gear{display:none!important}
+
+/* v193 (Mina 2026-12-20: the bars were too small to read on the iPad and covered the buttons): the top and bottom red bars run the whole width, their text grows with the screen (phone small, iPad and TV bigger) and reads side to side; header and footer move in by the bars' measured height (--barT, --barB set by barFit) */
+body.running:not(.viewing):not(.noframe) #liveTag,body.running:not(.viewing):not(.noframe) #betaNote{left:0;right:0;width:100%;max-width:none;margin:0;transform:none;border-radius:0;white-space:normal;text-align:center;box-sizing:border-box;overflow:visible}
+body.running:not(.viewing):not(.noframe) #liveTag{font-size:clamp(17px,3.2vmin,38px);letter-spacing:.04em;padding:.35em 1em .4em;line-height:1.3}
+body.running:not(.viewing):not(.noframe) #betaNote{font-size:clamp(16px,3vmin,36px);line-height:1.3;letter-spacing:0;padding:.35em 1em calc(.4em + env(safe-area-inset-bottom,0px))}
+body.running:not(.viewing):not(.noframe) #liveTagA,body.running:not(.viewing):not(.noframe) #liveTagB,body.running:not(.viewing):not(.noframe) #betaNoteA,body.running:not(.viewing):not(.noframe) #betaNoteB{display:inline;white-space:normal;overflow:visible;text-overflow:clip;font-size:1em;line-height:1.3;max-width:none;letter-spacing:inherit}
+body.running:not(.viewing):not(.noframe) #liveTagB,body.running:not(.viewing):not(.noframe) #betaNoteB{font-weight:400}
+body.running:not(.viewing):not(.noframe) #liveTag.weak #liveTagB,body.running:not(.viewing):not(.noframe) #betaNote.low #betaNoteB{font-weight:700}
+body.running:not(.viewing):not(.noframe) #liveTagA:not(:empty)::after,body.running:not(.viewing):not(.noframe) #betaNoteA:not(:empty)::after{content:"  \00B7  ";font-weight:400}
+body.running:not(.viewing):not(.noframe) #liveTag #liveTagB:empty{display:none}
+body.running:not(.viewing):not(.noframe) header{padding-top:calc(var(--barT,0px) + 10px)}
+body.running:not(.viewing):not(.noframe) footer{padding-bottom:calc(var(--barB,0px) + 10px)}
+body.running:not(.viewing):not(.noframe) #betaNote #betaNoteA{display:none}
+@media (max-width:600px){body.running:not(.viewing):not(.noframe) #liveTagB{display:block}body.running:not(.viewing):not(.noframe) #liveTagA:not(:empty)::after{content:none}body.running:not(.viewing):not(.noframe) #betaNote{font-size:15px}} /* phone: the two top lines stack, the bottom line fits on one row */ /* Mina 2026-12-20: the church name is not needed in the bottom bar */
+@media (max-width:640px) and (orientation:portrait){body.userview.running:not(.viewing):not(.noframe) footer{bottom:var(--barB,0px);padding-bottom:10px}html body.userview.running:not(.viewing):not(.noframe) #en #cbox{margin-bottom:calc(var(--barB,0px) + 8px)}}
 </style>
 </head>
 <body>
 <div id="closing" hidden><div id="closingLine">Glory be to God Forever, Amen!</div><div id="closingBtns"><button type="button" id="closeBack">Return</button><button type="button" id="closeNew">Start over</button></div></div>
 <div id="alert"></div>
 <div id="resume" hidden><button type="button" id="resumeBtn">Tap to resume translation</button><div id="resumeWhy"></div></div>
-<div id="liveTag" aria-hidden="true"><span id="liveTagA">Live Translation</span><span id="liveTagB">Translated live, so a few words may be off.</span></div>
-<div id="betaNote" aria-hidden="true"><span id="betaNoteA"></span><span id="betaNoteB">Captions run a few seconds behind the speaker. The AI listens to the full sentence first, so it translates the meaning, not word by word.</span></div>
+<div id="liveTag" aria-hidden="true"><span id="liveTagA">Live Translation</span><span id="liveTagB">A few words may be off.</span></div>
+<div id="betaNote" aria-hidden="true"><span id="betaNoteA"></span><span id="betaNoteB">Captions run a few seconds behind to fully understand each sentence before translating.</span></div>
 <div id="viewTag" aria-hidden="true">Live Translation</div>
 <header>
   <div class="titlerow">
@@ -1067,7 +1083,7 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
     try{pre&&pre.close()}catch(e){}
     if(mode==='tab'||running||document.hidden){try{st.getTracks().forEach(function(t){t.stop()})}catch(e){}return [true,'Microphone is open']}
     try{var pc=new (window.AudioContext||window.webkitAudioContext)();if(pc.state==='suspended')pc.resume().catch(function(){});PREMIC.ctx=pc}catch(e){PREMIC.ctx=null}
-    PREMIC.st=st;PREMIC.mode=mode;PREMIC.at=Date.now();PREMIC.was=true;PREMIC.t=setTimeout(function(){PREMIC.was=false;premicDrop('Start was not pressed for 20 minutes')},20*60000);
+    PREMIC.st=st;PREMIC.mode=mode;PREMIC.at=Date.now();PREMIC.was=true;try{sxPrefetch()}catch(e){}PREMIC.t=setTimeout(function(){PREMIC.was=false;premicDrop('Start was not pressed for 20 minutes')},20*60000);
     return [true,'Microphone is open']}
   document.addEventListener('visibilitychange',function(){try{
     if(document.hidden){if(PREMIC.st){var w=PREMIC.was;premicDrop('the page was hidden');PREMIC.was=w}return}
@@ -1817,7 +1833,18 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   // v94: the Soniox key lives on the church server too. Each time the app opens the live line it asks the server for a short-lived Soniox key,
   // so no device needs a key pasted. A key pasted on a device in the past is used only if the server cannot give one.
   function sxHaveKey(){return !!CLAUDE_PROXY||!!S.get('sonioxKey','')}
+  // v193 (Mina 2026-12-20: every start took about 20 s on the church Wi-Fi): the short-lived hearing key is asked for on the start screen, as soon as the microphone is open, so Start does not wait for a slow church server
+  var SXPRE=null;
+  function sxPrefetch(){try{if(!CLAUDE_PROXY||running)return;if(SXPRE&&!SXPRE.err&&Date.now()-SXPRE.t<40000)return;var o={t:Date.now()};SXPRE=o;
+    o.p=sxKeyFetch().then(function(k){o.k=k;o.ok=Date.now();try{dbg('KEY for the hearing ready on the start screen in '+((o.ok-o.t)/1000).toFixed(1)+' s')}catch(e){}},function(e){o.err=e});
+    clearTimeout(sxPrefetch.tm);sxPrefetch.tm=setTimeout(function(){if(!running&&typeof PREMIC!=='undefined'&&PREMIC.st)sxPrefetch()},45000)}catch(e){}}
   async function sxKey(){
+    var o=SXPRE;SXPRE=null;
+    if(o&&!o.err&&!o.k&&Date.now()-o.t<15000){try{await o.p}catch(e){}} // still on its way: wait for it rather than send a second slow request
+    if(o&&o.k&&Date.now()-o.ok<45000){dbg('KEY taken from the start screen: no wait');return o.k}
+    return sxKeyFetch();
+  }
+  async function sxKeyFetch(){
     if(!CLAUDE_PROXY)return S.get('sonioxKey','');
     var r,j=null;try{var kc=typeof AbortController!=='undefined'?new AbortController():null,kt=setTimeout(function(){try{kc&&kc.abort()}catch(x){}},6000);try{r=await fetch(CLAUDE_PROXY+'/soniox-key?d='+devId()+'&ns='+CFG_NS,{method:'POST',signal:kc?kc.signal:undefined})}finally{clearTimeout(kt)}}catch(e){if(S.get('sonioxKey',''))return S.get('sonioxKey','');var ne=new Error('cannot reach the church server');ne.net=true;throw ne}
     try{j=await r.json()}catch(e){}
@@ -1960,7 +1987,10 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   async function healthAtStart(){
     var res=await healthCheck(),bad=res.filter(function(x){return !x.ok});
     dbg('HEALTH '+res.map(function(x){return x.n+':'+(x.ok?'ok':'FAIL '+x.m)}).join(' | '));
-    if(bad.length&&running)showAlert('PROBLEM: '+bad.map(function(x){return x.n+' - '+x.m}).join('\n')+'\n(tap to hide)',false,0,true);
+    // v194 (Mina 2026-12-20: a PROBLEM banner at the top on a slow start "almost led me to believe it wasn't working"; it was the start-up check timing out on weak Wi-Fi while everything then worked). A check that only failed to reach the internet shows nothing: if the translator really fails, the normal calm notice appears. Only a real problem (credit, key, limit) is shown, and the full text only on the admin page.
+    var real=bad.filter(function(x){return !/Load failed|Failed to fetch|did not answer|timed? ?out|network|abort|NetworkError|cannot reach/i.test(x.m||'')});
+    if(bad.length&&!real.length){dbg('HEALTH slow network at start: not shown on screen, the real translations decide');return}
+    if(real.length&&running)showAlert(document.body.classList.contains('admin')?'PROBLEM: '+real.map(function(x){return x.n+' - '+x.m}).join('\n')+'\n(tap to hide)':'Translation is not available right now.',false,0,true);
   }
   // does the web address hold a newer version of the app than the one on screen?
   async function updateCheck(){
@@ -2195,8 +2225,8 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   // English to Arabic hears English (Soniox, English hint, no Soniox translation) and Claude writes formal Arabic (فصحى), shown right to left.
   // Step 1 of 2: no fixed prayers or Bible verses yet in this direction (step 2). v169 added Bible verses as a wording guide, v175 the fixed prayers (litEA).
   var DIR='ae',DIRSET=false;
-  var EA_TXT={tagA:'ترجمة فورية',tagB:'الترجمة فورية، لذا قد لا تكون بعض الكلمات دقيقة.',tip:'الترجمة تظهر بعد المتحدث بثوانٍ قليلة. الذكاء الاصطناعي يسمع الجملة كاملة أولًا ليترجم المعنى، لا كلمة بكلمة.',low:'المتحدث بعيد عن الميكروفون. قد لا تُسمع بعض الكلمات.',close:'المجد لله إلى الأبد، آمين!',change:'إنجليزي ← عربي · تغيير'};
-  var AE_TXT={tagA:'Live Translation',tagB:'Translated live, so a few words may be off.',tip:'Captions run a few seconds behind the speaker. The AI listens to the full sentence first, so it translates the meaning, not word by word.',low:'Speaker is far from the microphone. Some words may be missed.',close:'Glory be to God Forever, Amen!',change:'Arabic → English · Change'};
+  var EA_TXT={tagA:'ترجمة فورية',tagB:'قد لا تكون بعض الكلمات دقيقة.',tip:'الترجمة تتأخر ثوانٍ قليلة لفهم كل جملة كاملة قبل ترجمتها.',low:'المتحدث بعيد عن الميكروفون. قد لا تُسمع بعض الكلمات.',close:'المجد لله إلى الأبد، آمين!',change:'إنجليزي ← عربي · تغيير'};
+  var AE_TXT={tagA:'Live Translation',tagB:'A few words may be off.',tip:'Captions run a few seconds behind to fully understand each sentence before translating.',low:'Speaker is far from the microphone. Some words may be missed.',close:'Glory be to God Forever, Amen!',change:'Arabic → English · Change'};
   function isEA(){return DIR==='ea'}
   function dirText(){return DIR==='ea'?EA_TXT:AE_TXT}
   function applyDir(d,quiet){
@@ -2691,6 +2721,11 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   function fixNames0(txt){
     txt=monthRepair(txt);
     txt=txt.replace(/(^|\s)سرا[بج]\s+لرجل[يى]?\s+كلامك/g,function(m,a){if(/سراج لرجلي كلامك/.test(m))return m;dbg('WORD repaired: a lamp to my feet (Psalm 119:105)');return a+'سراج لرجلي كلامك'}); // v157: Sermon Debug, 22 Nov 2026
+    // v193: Sermon Debug, 20 Dec 2026 (sermon on the Virgin Mary): humility heard as "being informed" three times, "Behold" heard as a question twice, "dug through the roof" heard as a title
+    if(/العذراء|مريم|أمته|أمتة/.test(txt)){txt=txt.replace(/(^|\s)([وبلف]?)(ال)?[اإ]طلاع(?=[\s.,،!؟?:]|$)/g,function(m,a,w,l){dbg('WORD repaired: humility (heard as being informed)');return a+w+(l||'')+'اتضاع'}).replace(/(^|\s)(ك[اأ]نت\s+)مطلع[ةه](?=[\s.,،!؟?:]|$)/g,function(m,a,b){dbg('WORD repaired: humble (heard as well-informed)');return a+b+'متضعة'})}
+    txt=txt.replace(/(^|\s)هل(\s+(?:ال)?عذراء\s+(?:ت|س)?تحبل)/g,function(m,a,b){dbg('WORD repaired: Behold, the virgin shall conceive (Isaiah 7:14)');return a+'ها'+b}).replace(/(^|\s)هل(\s+[أا]نت[يِ]?\s+(?:س|ح)?تحبلين)/g,function(m,a,b){dbg('WORD repaired: Behold, you will conceive (Luke 1:31)');return a+'ها'+b});
+    txt=txt.replace(/(^|\s)(ها\s+(?:(?:ال)?عذراء|[أا]نت[يِ]?)\s+[^؟?.!]*?)[؟?]/g,'$1$2.'); // a verse, not a question
+    txt=txt.replace(/(^|\s)و?لقب(وا)?\s+(ال)?سقف/g,function(m,a){dbg('WORD repaired: they dug through the roof (Mark 2:4)');return a+'ونقبوا السقف'});
     // v144: mishearings from the 2026-11-20 sermon (the first one also on 2026-11-18)
     txt=txt.replace(/(^|\s)(?:ه[اآأ]|ل[اآأ]|[آأ])رس(\s+الحيا[ةه]\s+ال[أا]بدي[ةه])/g,function(m,a,b){dbg('WORD repaired: inherit eternal life');return a+'لأرث'+b});
     txt=txt.replace(/(^|\s)[اإ]تكتبوا\s+و?(الفريسي[يو]ن)/g,function(m,a,b){dbg('WORD repaired: the scribes and Pharisees');return a+'الكتبة و'+b});
@@ -2790,7 +2825,7 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   var EN_MIX=['translate','translation','translator','fun','stress','busy','meeting','weekend','okay','already','sorry','please','thank you','of course','actually','anyway','problem','project','budget','schedule','deadline','email','message','online','website','link','phone','job','work','boss','team','family','kids','teenagers','youth','school','college','homework','party','trip','retreat','camp','volunteer','service','community','relationship','communication','attitude','priority','balance','challenge','depression','anxiety','social media','video','game','mall','shopping','business','money','mortgage','insurance','parking','basement','building','fundraiser','donation']; // v148: translate, translation, translator first (Mina's English "translate" was heard as تنازلات, concessions)
   var BIBLE_NAMES=[["تيموثاوس", "Timothy"], ["تيطس", "Titus"], ["فليمون", "Philemon"], ["كورنثوس", "Corinth"], ["أهل كورنثوس", "the Corinthians"], ["أفسس", "Ephesus"], ["أهل أفسس", "the Ephesians"], ["فيلبي", "Philippi"], ["أهل فيلبي", "the Philippians"], ["كولوسي", "Colossae"], ["أهل كولوسي", "the Colossians"], ["غلاطية", "Galatia"], ["أهل غلاطية", "the Galatians"], ["رومية", "Rome"], ["أهل رومية", "the Romans"], ["تسالونيكي", "Thessalonica"], ["أهل تسالونيكي", "the Thessalonians"], ["العبرانيين", "the Hebrews"], ["برنابا", "Barnabas"], ["سيلا", "Silas"], ["أبلوس", "Apollos"], ["أكيلا", "Aquila"], ["بريسكلا", "Priscilla"], ["أنسيمس", "Onesimus"], ["أنطاكية", "Antioch"], ["أورشليم", "Jerusalem"], ["السامرة", "Samaria"], ["الناصرة", "Nazareth"], ["كفرناحوم", "Capernaum"], ["بيت لحم", "Bethlehem"], ["بيت عنيا", "Bethany"], ["لعازر", "Lazarus"], ["مرثا", "Martha"], ["زكا", "Zacchaeus"], ["نيقوديموس", "Nicodemus"], ["بيلاطس", "Pilate"], ["هيرودس", "Herod"], ["إيليا", "Elijah"], ["أليشع", "Elisha"], ["إشعياء", "Isaiah"], ["إرميا", "Jeremiah"], ["حزقيال", "Ezekiel"], ["دانيال", "Daniel"], ["يونان", "Jonah"], ["صموئيل", "Samuel"], ["سليمان", "Solomon"], ["نحميا", "Nehemiah"], ["أيوب", "Job"], ["أستير", "Esther"], ["راعوث", "Ruth"]]; // v132: names and places the hearing did not know (it wrote تيموثاوس as زيمسيوس)
   try{BIBLE_NAMES.slice().reverse().forEach(function(t){(window.COPTIC_TERMS=window.COPTIC_TERMS||[]).push(t)})}catch(e){}
-  var CHURCH_WORDS=[["شهر توت","the month of Tout"],["شهر بابه","the month of Baba"],["شهر طوبة","the month of Touba"],["شهر أمشير","the month of Amshir"],["شهر برمهات","the month of Baramhat"],["شهر برمودة","the month of Baramouda"],["شهر بشنس","the month of Bashans"],["شهر بؤونة","the month of Paona"],["شهر أبيب","the month of Epep"],["شهر مسرى","the month of Mesra"],["الشهر الصغير","the Little Month (Nasie)",true],["سبت الفرح","Joyous Saturday"],["شم النسيم","Sham El-Nessim (the spring holiday after Easter)"],["الخماسين","the Holy Fifty Days (after Easter)",true],["ليلة أبو غلمسيس","Apocalypse Night (the eve of Joyous Saturday)"],["أبو غلمسيس","Apocalypse Night"],["صلاة القسمة","the Fraction prayer"],["القسمة","the Fraction (a prayer in the Liturgy); otherwise sharing or dividing",true],["المستير","the Communion spoon"],["الأغنسطس","the reader (Anagnostis)"],["عيد العذراء","the Feast of the Virgin Mary"],["صعود جسد العذراء","the Assumption of the body of the Virgin Mary"],["عيد الملاك ميخائيل","the Feast of Archangel Michael"],["الطلبة","the Litany (in church prayers); otherwise the students",true],["أرباع الناقوس","the Verses of the Cymbals"],["الهيتنيات","the Hitens (intercessions)"],["مرد الإنجيل","the Gospel response"],["مرد الإبركسيس","the Praxis response"],["مرد المزمور","the Psalm response"],["الأسبسمس","the Aspasmos (hymn at the kiss of peace)"],["الزفة","the procession (in church); otherwise a wedding procession",true],["التمجيد","the glorification (hymns for a saint)",true],["صلاة الستار","the Prayer of the Veil"],["صلاة نصف الليل","the Midnight prayer"],["صلاة الساعة الثالثة","the Third Hour prayer"],["صلاة الساعة السادسة","the Sixth Hour prayer"],["صلاة الساعة التاسعة","the Ninth Hour prayer"],["ميطانيات","metanoias (prostrations)"],["مطانيات","metanoias (prostrations)"],["الإيغومانوس","the Hegumen"],["الخوري إبسكوبس","the chorbishop"],["المكرسة","the consecrated woman",true],["أمين الخدمة","the head of the service"],["درس الكتاب المقدس","Bible study"],["درس الكتاب","Bible study"]]; // v157: every Coptic month after the word for month, and church words the word file did not have (kept here so they reach the test link first)
+  var CHURCH_WORDS=[["الاتضاع","humility"],["هوذا العذراء تحبل","Behold, the virgin shall conceive"],["الممتلئة نعمة","full of grace"],["شهر توت","the month of Tout"],["شهر بابه","the month of Baba"],["شهر طوبة","the month of Touba"],["شهر أمشير","the month of Amshir"],["شهر برمهات","the month of Baramhat"],["شهر برمودة","the month of Baramouda"],["شهر بشنس","the month of Bashans"],["شهر بؤونة","the month of Paona"],["شهر أبيب","the month of Epep"],["شهر مسرى","the month of Mesra"],["الشهر الصغير","the Little Month (Nasie)",true],["سبت الفرح","Joyous Saturday"],["شم النسيم","Sham El-Nessim (the spring holiday after Easter)"],["الخماسين","the Holy Fifty Days (after Easter)",true],["ليلة أبو غلمسيس","Apocalypse Night (the eve of Joyous Saturday)"],["أبو غلمسيس","Apocalypse Night"],["صلاة القسمة","the Fraction prayer"],["القسمة","the Fraction (a prayer in the Liturgy); otherwise sharing or dividing",true],["المستير","the Communion spoon"],["الأغنسطس","the reader (Anagnostis)"],["عيد العذراء","the Feast of the Virgin Mary"],["صعود جسد العذراء","the Assumption of the body of the Virgin Mary"],["عيد الملاك ميخائيل","the Feast of Archangel Michael"],["الطلبة","the Litany (in church prayers); otherwise the students",true],["أرباع الناقوس","the Verses of the Cymbals"],["الهيتنيات","the Hitens (intercessions)"],["مرد الإنجيل","the Gospel response"],["مرد الإبركسيس","the Praxis response"],["مرد المزمور","the Psalm response"],["الأسبسمس","the Aspasmos (hymn at the kiss of peace)"],["الزفة","the procession (in church); otherwise a wedding procession",true],["التمجيد","the glorification (hymns for a saint)",true],["صلاة الستار","the Prayer of the Veil"],["صلاة نصف الليل","the Midnight prayer"],["صلاة الساعة الثالثة","the Third Hour prayer"],["صلاة الساعة السادسة","the Sixth Hour prayer"],["صلاة الساعة التاسعة","the Ninth Hour prayer"],["ميطانيات","metanoias (prostrations)"],["مطانيات","metanoias (prostrations)"],["الإيغومانوس","the Hegumen"],["الخوري إبسكوبس","the chorbishop"],["المكرسة","the consecrated woman",true],["أمين الخدمة","the head of the service"],["درس الكتاب المقدس","Bible study"],["درس الكتاب","Bible study"]]; // v157: every Coptic month after the word for month, and church words the word file did not have (kept here so they reach the test link first)
   try{CHURCH_WORDS.forEach(function(t){(window.COPTIC_TERMS=window.COPTIC_TERMS||[]).push(t)})}catch(e){}
   try{[['القديس إغناطيوس الأنطاكي','St. Ignatius of Antioch'],['القديس أغناطيوس الأنطاكي','St. Ignatius of Antioch'],['القديس اغناطيوس الأنطاكي','St. Ignatius of Antioch']].forEach(function(t){window.COPTIC_TERMS.push(t)})}catch(e){} // v188: Mina said Ignatius and the screen showed Athanasius; Ignatius was not in the names at all (first spelling goes to the hearing, the others are for translating)
   var LITURGY_TERMS=['أيها السيد الرب الإله ضابط الكل','ضابط الكل','ابنك الوحيد','ابنك الوحيد الجنس','أبو ربنا وإلهنا ومخلصنا يسوع المسيح','المجد للآب والابن والروح القدس','الآن وكل أوان وإلى دهر الدهور آمين','كيرياليصون','السلام لجميعكم','ومع روحك أيضا','قدوس قدوس قدوس','الإنجيل المقدس','الناموس والوصايا'];
@@ -3088,7 +3123,7 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
     DG.trBusy=true;DG.lastTr=now;quick(fixed).then(show).catch(function(){}).then(function(){DG.trBusy=false});
   }
   async function sxCheck(){ // Soniox answers a wrong key after the line opens, so wait for its first word on the matter
-    var sk;try{sk=await sxKey()}catch(e){return [false,'no key from the church server: '+e.message]}
+    var sk;try{sk=await sxKeyFetch()}catch(e){return [false,'no key from the church server: '+e.message]}
     return new Promise(function(done){var ws,fin=false,end=function(ok,m){if(fin)return;fin=true;try{ws.onclose=null;if(ws.readyState===1)ws.send('');ws.close()}catch(e){}done([ok,m])};
       try{ws=new WebSocket('wss://stt-rt.soniox.com/transcribe-websocket',['soniox-api-key',sk])}catch(e){done([false,'could not start: '+e.message]);return}
       ws.onopen=function(){try{ws.send(JSON.stringify(sxStart()))}catch(e){}setTimeout(function(){end(true,'the live line opens and the key is accepted')},2500)};
@@ -3342,12 +3377,15 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   // It clears after two speech windows at -33 dB or louder, or after about 20 s with nobody speaking.
   // Measured on the saved reports up to 26 Nov 2026: the church sermon of 22 Nov sat at about -23 dB (never under -36), one quiet test on 20 Nov sat at -41 dB.
   // v190 (Mina 2026-12-18, people asked why it is slow): the bottom tip explains the delay instead of the microphone tip. A screen too narrow for the full line (it would end in ...) gets the short line with the same meaning, in English or Arabic.
-  var TIP_SHORT={'Captions run a few seconds behind the speaker. The AI listens to the full sentence first, so it translates the meaning, not word by word.':'Short delay: the AI hears the full sentence to translate the meaning.','الترجمة تظهر بعد المتحدث بثوانٍ قليلة. الذكاء الاصطناعي يسمع الجملة كاملة أولًا ليترجم المعنى، لا كلمة بكلمة.':'تأخير قصير: الذكاء الاصطناعي يسمع الجملة كاملة ليترجم المعنى.'};
+  var TIP_SHORT={'Captions run a few seconds behind to fully understand each sentence before translating.':'A short delay to understand each sentence first.','الترجمة تتأخر ثوانٍ قليلة لفهم كل جملة كاملة قبل ترجمتها.':'تأخير قصير لفهم كل جملة أولًا.'};
   // v192: the body class changes about 11 times a second while listening (the meter); only measure again when the text, screen size or screen state changed
   var TIPK='';
-  function tipFit(force){try{var n=$('betaNote'),b=$('betaNoteB');if(!b||(n&&n.classList.contains('low')))return;var c=document.body.classList,k=MIC_TIP+'|'+innerWidth+'x'+innerHeight+'|'+['running','viewing','noframe','ea'].map(function(x){return c.contains(x)?1:0}).join('');if(!force&&k===TIPK)return;TIPK=k;if(b.textContent!==MIC_TIP)b.textContent=MIC_TIP;if(TIP_SHORT[MIC_TIP]&&b.scrollWidth>b.clientWidth+1)b.textContent=TIP_SHORT[MIC_TIP]}catch(e){}}
+  function tipFit(force){try{var n=$('betaNote'),b=$('betaNoteB');if(!b||(n&&n.classList.contains('low')))return;var c=document.body.classList,k=MIC_TIP+'|'+innerWidth+'x'+innerHeight+'|'+['running','viewing','noframe','ea'].map(function(x){return c.contains(x)?1:0}).join('');if(!force&&k===TIPK)return;TIPK=k;if(b.textContent!==MIC_TIP)b.textContent=MIC_TIP;if(TIP_SHORT[MIC_TIP]&&innerWidth<600)b.textContent=TIP_SHORT[MIC_TIP];barFit()}catch(e){}}
+  // v193 (Mina 2026-12-20): the red bars run the full width and grow with the screen; the top buttons and the Pause row move in by the bars' real height so nothing sits under the red
+  function barFit(){try{var st=document.body.style,t=$('liveTag'),n=$('betaNote');st.setProperty('--barT',(t&&t.offsetHeight||0)+'px');st.setProperty('--barB',(n&&n.offsetHeight||0)+'px')}catch(e){}}
+  try{if(typeof ResizeObserver!=='undefined'){var BRO=new ResizeObserver(function(){barFit()});BRO.observe($('liveTag'));BRO.observe($('betaNote'))}}catch(e){}
   try{window.addEventListener('resize',function(){tipFit()});new MutationObserver(function(){tipFit()}).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){}
-  var MIC_TIP='Captions run a few seconds behind the speaker. The AI listens to the full sentence first, so it translates the meaning, not word by word.',MIC_LOW='Speaker is far from the microphone. Some words may be missed.';
+  var MIC_TIP='Captions run a few seconds behind to fully understand each sentence before translating.',MIC_LOW='Speaker is far from the microphone. Some words may be missed.';
   var LOWS={at:0,n:0,v:0,sum:0,low:0,good:0,quiet:0,on:false};
   function lowShow(on){if(LOWS.on===on)return;LOWS.on=on;try{var n=$('betaNote'),b=$('betaNoteB');if(n)n.classList.toggle('low',on);if(b){if(on)b.textContent=MIC_LOW;else tipFit(true)}}catch(e){}}
   function lowReset(){LOWS.at=0;LOWS.n=0;LOWS.v=0;LOWS.sum=0;LOWS.low=0;LOWS.good=0;LOWS.quiet=0;lowShow(false)}
