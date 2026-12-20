@@ -9,11 +9,15 @@ self.addEventListener('fetch',function(e){
   var u=new URL(req.url);if(u.origin!==self.location.origin)return;
   if(req.headers.get('range'))return;
   var key=keyOf(req);
+  // v195 (Mina 2026-12-20: white screen for a while on the church Wi-Fi): a saved copy is shown AT ONCE and the fresh one is fetched in the background for next time.
+  // The app's own update check (cache no-store, or ?c= / ?v= in the address) still goes to the network first, so a new build is found and loaded as before.
+  var fresh=req.cache==='no-store'||/[?&][cv]=\d/.test(u.search);
   e.respondWith(caches.open(CACHE).then(function(c){
     return c.match(key).then(function(saved){
-      var net=fetch(req).then(function(r){if(r&&r.status===200){try{c.put(key,r.clone())}catch(x){}}return r});
+      var net=fetch(fresh?req:new Request(req.url,{cache:'no-cache',credentials:'same-origin'})).then(function(r){if(r&&r.status===200){try{c.put(key,r.clone())}catch(x){}}return r});
       if(!saved)return net;
-      // a saved copy exists: give the network 4 seconds, then use the saved copy (the download still finishes in the background for next time)
+      if(!fresh){e.waitUntil(net.catch(function(){}));return saved}
+      // asked for the newest: give the network 4 seconds, then use the saved copy
       return new Promise(function(done){var t=setTimeout(function(){done(saved)},4000);
         net.then(function(r){clearTimeout(t);done(r&&r.status===200?r:saved)},function(){clearTimeout(t);done(saved)})});
     })}));
