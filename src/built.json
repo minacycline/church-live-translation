@@ -1,8 +1,8 @@
 {
  "admin/index.html": "d8e7f350bf891da3eee2304e87a7d940dcbad250666c75e0bffff6edf27eeb4a",
  "index.html": "0be80249f9fe7715a3c8b0c6c80cf4564b6e53646db7b3fe6cf2e5d721a542f4",
- "test/admin/index.html": "56e52c7b308b7098513638b936bb832cf5ce41dc4d6183bea56c18f1c0f26a10",
- "test/index.html": "5f9eb07b4e671ed13641a18f3848a61f5114f2aa1c3121f6473599aaac624b86",
+ "test/admin/index.html": "a4e65b9b8497e196b40a1399f4fbb6b444f1b056a5be924f5d9b275a857929a7",
+ "test/index.html": "5aa5d24b51a60986a91ce41f7f7be6a9b53b085f89f8433ef19480f8b0e7c503",
  "version:live": "v195",
- "version:test": "v195"
+ "version:test": "v196"
 }
