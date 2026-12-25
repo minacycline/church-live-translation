@@ -15,6 +15,16 @@
       var v=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]||(a<b?-1:1)}).slice(0,16);RT={k:key,v:v};
       if(v.length)dbg('READINGS names today for the hearing: '+v.join(' '));return v}catch(e){return []}
   }
+  // v196: Mina 2026-12-24 "know more words": besides the names, the uncommon WORDS of today's readings go to the hearing (the sermon is usually on the day's Gospel:
+  // on 20 Dec humility, اتضاع, from Luke 1:48 was heard as اطلاع). Only words the Bible itself uses in very few verses, 5+ letters, never a name already sent.
+  var RW={k:'',v:[]};
+  function readingWords(){
+    try{var P=autoReadingPairs(),key=today()+'|'+P.length;if(RW.k===key)return RW.v;var L=getLib(),N=window.BIBLE_NAMES||{},cnt={},raw={};
+      P.forEach(function(p){String(p[0]||'').replace(/\u0671/g,'\u0627').replace(/[\u064B-\u0652\u0640\u0670]/g,'').split(/[^\u0621-\u064A]+/).forEach(function(w){
+        if(w.length<5||N[w]||(/^[وفبلك]/.test(w)&&N[w.slice(1)]))return;var k=normAr(w);if(!k||k.indexOf(' ')>=0)return;var d=L.df[k]||0;if(d<1||d>12)return;if(/^[وفبلك]/.test(k)&&(L.df[k.slice(1)]||0)>12)return; /* an ordinary word with a joined letter in front (واسمه) is not an uncommon word */cnt[k]=(cnt[k]||0)+1;if(!raw[k])raw[k]=w})});
+      var v=Object.keys(cnt).sort(function(a,b){return (L.df[a]-L.df[b])||(cnt[b]-cnt[a])||(a<b?-1:1)}).slice(0,30).map(function(k){return raw[k]});RW={k:key,v:v};
+      if(v.length)dbg('READINGS uncommon words today for the hearing: '+v.join(' '));return v}catch(e){return []}
+  }
   function verseMap(day){
     var m={};(day.sections||[]).forEach(function(sec){(sec.subSections||[]).forEach(function(ss){(ss.readings||[]).forEach(function(r){(r.passages||[]).forEach(function(p){(p.verses||[]).forEach(function(v){m[sec.id+'/'+ss.id+'/'+r.id+'/'+p.bookId+'/'+p.chapter+'/'+v.number]=(v.text||'').trim()})})})})});
     return m;
