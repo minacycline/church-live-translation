@@ -25,6 +25,7 @@
     if(curSxOn){item.sx=curSx||'';lastSxItem=item;if(curSx){item.draft=curSx;item.tDraft=Date.now();render()}curSx=''}
     var p=matchPrayer(ar);
     if(p&&verseTail(ar,p)){item.verse={b:p.b,ref:p.ref||''};dbg('VERSE part only, not from its start'+(p.ref?' ('+p.ref+')':'')+': translated with the verse as a wording guide, the whole verse is not shown');p=null} // v144
+    if(!p&&!item.verse&&DIR!=='ea'){var vgd=verseGuide(ar);if(vgd){item.verse={b:vgd.b,ref:vgd.ref||'',soft:true};dbg('VERSE quoted inside the sentence'+(vgd.ref?' ('+vgd.ref+')':'')+': the verse goes to the translator as a wording guide ('+vgd.lcs+' words in order)')}} // v196
     if(p){var pf=lines[lines.length-2]; // v137: a verse or prayer heard in two pieces used to put the same fixed English on the screen twice
       if(pf&&pf!==item&&pf.fixed&&pf.en&&Date.now()-(pf.t0||0)<30000&&String(p.b).split(/\s+/).length>=3&&wordsIn(ar,pf.ar,true)<0.5){
         if(wordsIn(p.b,pf.en)>=0.85){pf.ar=pf.ar+' '+ar;lines.splice(lines.indexOf(item),1);dbg('FIXED text already on the screen, not shown twice: '+String(p.b).slice(0,60));render();return}
