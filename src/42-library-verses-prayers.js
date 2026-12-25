@@ -74,6 +74,23 @@
   }
   // v144: he quoted only the later part of a verse (كم مرة أردت أن أجمع بنيك... from Matthew 23:37) and the screen showed the whole verse, with an opening he never said.
   // True when the heard words are clearly less than the verse and do not begin where the verse begins: then the verse is only a wording guide for the translator.
+  // v196: Mina 2026-12-24 "know more words and guess better": a verse quoted INSIDE a sentence (after "the Bible says", or with his own words around it) was not recognised,
+  // because the match needed most of the whole sentence to be the verse. verseGuide finds the verse from a run of its words said in order, and it is only ever
+  // a wording guide for the translator (never shown by itself): at least 5 verse words in order, close together, 2 of them uncommon words.
+  function verseGuide(ar){try{
+    var L=getLib(),A=words(ar);if(A.length<5||A.length>60)return null;
+    var hits={},seen={};A.forEach(function(w){if(seen[w])return;seen[w]=1;var ids=L.idx[w];if(!ids||ids.length>600)return;var x=L.idf(w);ids.forEach(function(id){hits[id]=(hits[id]||0)+x})});
+    var cand=Object.keys(hits).sort(function(x,y){return hits[y]-hits[x]}).slice(0,30),best=null,bs=0;
+    cand.forEach(function(id){var e=L.entries[id];if(e.k!=='bible'&&e.k!=='reading')return;
+      var B=e.w,en=e.b,ref=e.r||'';if(e.k==='bible'&&e.n>=0&&B.length<14){var nx=L.entries[e.n];B=B.concat(nx.w);en=e.b+' '+nx.b;ref=e.r+'-'+nx.r.split(':')[1]}
+      var n=A.length,m=B.length,T=[],i,j;for(i=0;i<=n;i++){T[i]=[];for(j=0;j<=m;j++)T[i][j]=0}
+      for(i=1;i<=n;i++)for(j=1;j<=m;j++)T[i][j]=A[i-1]===B[j-1]?T[i-1][j-1]+1:Math.max(T[i-1][j],T[i][j-1]);
+      var lcs=T[n][m];if(lcs<5)return;
+      var ia=[],jb=[];i=n;j=m;while(i>0&&j>0){if(A[i-1]===B[j-1]){ia.unshift(i-1);jb.unshift(j-1);i--;j--}else if(T[i-1][j]>=T[i][j-1])i--;else j--}
+      var spanA=ia[ia.length-1]-ia[0]+1,spanB=jb[jb.length-1]-jb[0]+1,rare=0;ia.forEach(function(k){var d=L.df[A[k]]||0;if(d&&d<=150)rare++});
+      if(lcs/spanA<0.75||lcs/spanB<0.6||rare<2)return;
+      var sc=lcs+rare*0.5+lcs/spanA;if(sc>bs){bs=sc;best={b:en,ref:ref,k:e.k,lcs:lcs,soft:true}}});
+    return best}catch(e){return null}}
   function verseTail(ar,p){try{if(!p||p.k!=='bible'||!p.w)return false;var A=words(ar);if(p.w.length<=A.length*1.3+2)return false;var head=p.w.slice(0,6),hit=0;A.slice(0,4).forEach(function(w){if(head.indexOf(w)>=0)hit++});return hit<2}catch(e){return false}}
   function trinityWhole(ar){var t=trinitySplit(ar);return t&&!t.rest?{b:TRINITY_EN,ref:'',k:'lit'}:null}
   function matchPrayer(ar){
