@@ -13,6 +13,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: write   # only for the keep-alive step below
 concurrency:
   group: church-backup
   cancel-in-progress: true
@@ -21,6 +22,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Keep the nightly schedule switched on
+        # GitHub switches off scheduled runs after 60 days with no change in the repo.
+        # Asking GitHub to enable this workflow again is the usual way to stop that. If the call is refused, the backup still runs.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/backup.yml/enable" && echo "schedule kept on"
       - uses: actions/checkout@v4
         with:
           ref: main
