@@ -12,7 +12,7 @@
     if(tlA)el.addEventListener('loadedmetadata',function(){try{el.currentTime=Math.min(tlA,Math.max(0,(el.duration||tlA)-1))}catch(e){}},{once:true});
     if(tlB)el.addEventListener('timeupdate',function tu(){if(el.currentTime>=tlB){el.removeEventListener('timeupdate',tu);try{el.pause()}catch(e){}dbg('LIVE TEST reached minute '+(tlB/60));if(el.onended)el.onended()}});
     lines=[];enEl.innerHTML='';liveEn='';heardCount=0;lastText='';sermonMemo='';memoCount=0;testFixes=[];fixCount=0;
-    running=true;ui();lastResult=Date.now();DBG=[];DBG0=Date.now();sessionBegan=Date.now();MISSED=[];dbg('LIVE TEST START '+replayName+' ios='+IOS+((tlA||tlB)?' from minute '+(tlA/60)+(tlB?' to minute '+(tlB/60):' to the end'):'')+' | Sonnet second look '+(sonnetOn()?'on':'off'));setStatus('Live test: starting…');
+    running=true;ui();lastResult=Date.now();DBG=[];DBG0=Date.now();sessionBegan=Date.now();sermonStart();MISSED=[];dbg('LIVE TEST START '+replayName+' ios='+IOS+((tlA||tlB)?' from minute '+(tlA/60)+(tlB?' to minute '+(tlB/60):' to the end'):'')+' | Sonnet second look '+(sonnetOn()?'on':'off'));setStatus('Live test: starting…');
     replayEl=el;testStart=Date.now();
     var ok=await startWhisper(false,el);
     if(!ok){replayEl=null;running=false;ui();setStatus('Live test could not start');return}
