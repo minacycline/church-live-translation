@@ -50,10 +50,9 @@ jobs:
         run: python tests/run.py test/index.html
       - name: Write the pages
         run: python tools/build.py $MODE
-      - name: Same tests in the Safari engine (WebKit), report only
-        # The church device is an iPad, and every iPad browser runs on WebKit. This run does not stop a publish yet: its result is saved in
-        # tests/webkit-result.txt so the failures can be read and fixed first. Once it passes it can be made to count.
-        continue-on-error: true
+      - name: Report sending tests in the Safari engine (WebKit)
+        # The church device is an iPad, and every iPad browser runs on WebKit. Since 2026-12-27 a failure here stops the publish (it passed 9 of 9
+        # as report only first). The result is also saved in tests/webkit-result.txt.
         run: |
           python -m playwright install --with-deps webkit
           # The whole test file cannot run in WebKit: it has no stand-in microphone, so the microphone tests stop it (seen 2026-12-27, 113 passed
@@ -67,13 +66,15 @@ jobs:
           PY
           TEST_BROWSER=webkit timeout 900 python /tmp/run_webkit.py test/index.html > /tmp/webkit.txt 2>&1 || true
           {
-            echo "WebKit (Safari engine) run of the report sending tests of tests/run.py on build $V, $(date -u +%FT%TZ). Report only, it does not stop a publish."
+            echo "WebKit (Safari engine) run of the report sending tests of tests/run.py on build $V, $(date -u +%FT%TZ). A failure stops the publish."
             echo "passed: $(grep -c '^PASS' /tmp/webkit.txt || true)"
             echo "failed: $(grep -c '^FAIL' /tmp/webkit.txt || true)"
             grep '^FAIL' /tmp/webkit.txt | cut -c1-400 || true
             echo "last lines:"
             tail -n 4 /tmp/webkit.txt | cut -c1-400
           } > tests/webkit-result.txt
+          cat tests/webkit-result.txt
+          grep -q '^all passed' /tmp/webkit.txt
       - name: Save
         run: |
           git config user.name "church-build"
@@ -81,5 +82,15 @@ jobs:
           git add -A src test index.html admin tests/webkit-result.txt
           if ! git diff --cached --quiet; then
             git commit -m "Built $V ($MODE) from src: all tests passed"
-            git push
+            # main can move while the tests run (a second change pushed minutes later). That used to end this run as failed although every
+            # test passed. Now: if only things outside the source moved, the built pages go on top; if the source itself moved, nothing is
+            # saved here and the run that follows builds the newer source.
+            if ! git push; then
+              git fetch origin main
+              if git diff --quiet HEAD~1 origin/main -- src tools tests publish.txt; then
+                git pull --rebase origin main && git push
+              else
+                echo "main moved on with new source while this run was testing. Nothing is saved here: the run that follows builds it."
+              fi
+            fi
           fi
