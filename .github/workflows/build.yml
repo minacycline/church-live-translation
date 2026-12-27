@@ -13,7 +13,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,11 +50,26 @@ jobs:
         run: python tests/run.py test/index.html
       - name: Write the pages
         run: python tools/build.py $MODE
+      - name: Same tests in the Safari engine (WebKit), report only
+        # The church device is an iPad, and every iPad browser runs on WebKit. This run does not stop a publish yet: its result is saved in
+        # tests/webkit-result.txt so the failures can be read and fixed first. Once it passes it can be made to count.
+        continue-on-error: true
+        run: |
+          python -m playwright install --with-deps webkit
+          TEST_BROWSER=webkit timeout 1800 python tests/run.py test/index.html > /tmp/webkit.txt 2>&1 || true
+          {
+            echo "WebKit (Safari engine) run of tests/run.py on build $V, $(date -u +%FT%TZ). Report only, it does not stop a publish."
+            echo "passed: $(grep -c '^PASS' /tmp/webkit.txt || true)"
+            echo "failed: $(grep -c '^FAIL' /tmp/webkit.txt || true)"
+            grep '^FAIL' /tmp/webkit.txt | cut -c1-400 || true
+            echo "last lines:"
+            tail -n 4 /tmp/webkit.txt | cut -c1-400
+          } > tests/webkit-result.txt
       - name: Save
         run: |
           git config user.name "church-build"
           git config user.email "church-build@users.noreply.github.com"
-          git add -A src test index.html admin
+          git add -A src test index.html admin tests/webkit-result.txt
           if ! git diff --cached --quiet; then
             git commit -m "Built $V ($MODE) from src: all tests passed"
             git push
