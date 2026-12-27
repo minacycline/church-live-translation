@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v197">
+<meta name="build" content="v198">
 <base href="../">
 <meta name="view" content="admin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -3677,7 +3677,7 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
       try{$('gear').onclick();setTimeout(function(){var k=$('groqKey');k&&k.focus()},300)}catch(e){}
       return;
     }
-    running=true;SOUNDMAP={};ui();lastResult=Date.now();DBG=[];DBG0=Date.now();sessionBegan=Date.now();partNo=0;limitTold=false;MISSED=[];setTimeout(function(){try{qFlush()}catch(e){}},8000);if(!txId||Date.now()-(txAll().slice(-1)[0]||{end:0}).end>20*60000){sermonMemo='';memoCount=0}dbg('START ios='+IOS);setStatus('Starting microphone…');txBegin();setTimeout(function(){try{var w0=Date.now();matchOne('الرب راعي فلا يعوزني شيء');fixNames('الرب راعي فلا يعوزني شيء');nameGuesses('الرب راعي فلا يعوزني شيء');dbg('LIBRARY of verses, prayers and names ready in '+(Date.now()-w0)+' ms')}catch(e){}},30); /* v138: built at Start, not when the first sentence arrives */
+    running=true;SOUNDMAP={};ui();lastResult=Date.now();DBG=[];DBG0=Date.now();sessionBegan=Date.now();partNo=0;sermonStart();limitTold=false;MISSED=[];setTimeout(function(){try{qFlush()}catch(e){}},8000);if(!txId||Date.now()-(txAll().slice(-1)[0]||{end:0}).end>20*60000){sermonMemo='';memoCount=0}dbg('START ios='+IOS);setStatus('Starting microphone…');txBegin();setTimeout(function(){try{var w0=Date.now();matchOne('الرب راعي فلا يعوزني شيء');fixNames('الرب راعي فلا يعوزني شيء');nameGuesses('الرب راعي فلا يعوزني شيء');dbg('LIBRARY of verses, prayers and names ready in '+(Date.now()-w0)+' ms')}catch(e){}},30); /* v138: built at Start, not when the first sentence arrives */
     sessFirst=true;var early=NO_BACKUP&&useWhisper()&&!!streamEngine()&&!replayEl;
     if(early){try{dgOpen()}catch(e){}try{healthAtStart()}catch(e){}} // v116 warm-up: the live line and the translator start getting ready while the microphone opens
     MICT0=Date.now();BOXWAIT='';try{render()}catch(e){}clearTimeout(BOXWAIT_T);if(PREMIC.st&&!replayEl)boxWait('listen');else BOXWAIT_T=setTimeout(function(){if(running&&MICT0)boxWait('mic')},700); // v174: the box shows at once; a slow microphone says so
@@ -3766,12 +3766,20 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   $('rstYes').onclick=function(){$('rstDlg').close();doRestart()};
   // v99 service report: when listening stops, a summary and the full debug log go to the church server (kept 90 days), so problems can be studied later.
   var sessionBegan=0;
+  // v198 one sermon, one row: every report of one running service carries the same sermon id, so the server adds each 5 minute part to the same
+  // row of the sheet instead of making a row per part. The id is made at Start. A Start within 2 minutes of the last sign of life on this device
+  // (the page was reloaded or Stop and Start were tapped in the middle of a sermon) keeps the id, so that sermon stays one row too.
+  var sermonId='',SERMON_GAP=120000;
+  function sermonTouch(){if(!sermonId)return;try{localStorage.setItem('sermonId',sermonId);localStorage.setItem('sermonAt',String(Date.now()))}catch(e){}}
+  function sermonStart(){var now=Date.now(),id='',at=0;try{id=localStorage.getItem('sermonId')||'';at=+localStorage.getItem('sermonAt')||0}catch(e){}
+    sermonId=(id&&now-at<=SERMON_GAP&&now>=at)?id:(devCode()+'-'+new Date(now).toISOString());sermonTouch();return sermonId}
+  setInterval(function(){if(running&&sessionBegan)sermonTouch()},30000);
   function reportBuild(began,test,snap){
     snap=snap||{log:DBG,lines:lines,missed:MISSED,drop:DBGDROP,use:claudeUse};
     var log=snap.log.slice(),cnt=function(re){return log.filter(function(x){return re.test(x)}).length};
     var ls=snap.lines.filter(function(l){return l.en&&!l.rp&&(!l.t0||l.t0>=began-2000)}), /* v118: earlier sessions' captions brought back on screen are not this session */lat=ls.filter(function(l){return l.t0&&l.t1}).map(function(l){return (l.t1-l.t0)/1000}).sort(function(a,b){return a-b});var spd=ls.filter(function(l){return l.tSpeak&&l.t1}).map(function(l){return (l.t1-l.tSpeak)/1000}).sort(function(a,b){return a-b}); /* v168 first word to text */
     return {app:(document.querySelector('meta[name=build]')||{}).content,dir:DIR,dirSwitches:DIRSW_N, /* v170: times the direction was switched while translating */ /* v163: ae Arabic to English, ea English to Arabic (then ar holds the English heard and en the Arabic shown) */page:location.pathname,test:!!test,began:new Date(began).toISOString(),ended:new Date().toISOString(),minutes:Math.round((Date.now()-began)/6000)/10,
-      device:navigator.userAgent,devCode:devCode(),sentences:ls.length, /* v129 */
+      device:navigator.userAgent,devCode:devCode(),sermon:sermonId||sermonStart(),part:partNo+1,sentences:ls.length, /* v129 */
       delay:{median:lat.length?lat[Math.floor(lat.length/2)]:null,slowest:lat.length?lat[lat.length-1]:null},speakDelay:{median:spd.length?spd[Math.floor(spd.length/2)]:null,slowest:spd.length?spd[spd.length-1]:null},
       drops:cnt(/HOLD line lost/),longDrops:cnt(/HOLD no line for/),stalls:cnt(/STREAM line stalled/),down:log.filter(function(x){return /\sDOWN /.test(x)}).map(function(x){return x.slice(0,300)}),
       translateFails:cnt(/TRANSLATE hiccup|careful translator failed|Translation problem/),claude:{requests:snap.use.req,inTokens:snap.use.inTok,outTokens:snap.use.outTok},missed:(snap.missed||[]).slice(),
@@ -3878,7 +3886,7 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
         if(part){try{var ac=new AbortController();opt.signal=ac.signal;setTimeout(function(){try{ac.abort()}catch(e){}},45000)}catch(e){}} // a send that hangs on weak Wi-Fi is given up after 45 s and joins the waiting list
         fetch(CLAUDE_PROXY+'/report',opt).then(function(r){delete partFly[key];if(r.ok)partDrop(key);else partsToQueue()},function(){delete partFly[key];partsToQueue()})}
       var wait=lines.filter(function(l){return !l.en&&mine(l)}).map(function(l){return l.t0});
-      lines.forEach(function(l){if(l.en&&mine(l))l.rp=1});partNo++;
+      lines.forEach(function(l){if(l.en&&mine(l))l.rp=1});partNo++;sermonTouch();
       if(soft){clearTimeout(softRepT);sessionBegan=0}
       else{sessionBegan=wait.length?Math.min.apply(null,wait)+2000:Date.now();DBG=[];MISSED=[];dbg('NEXT PART: what came before was reported '+(part?part:'when the page was hidden'))}
       return true;
@@ -3953,7 +3961,7 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
     if(tlA)el.addEventListener('loadedmetadata',function(){try{el.currentTime=Math.min(tlA,Math.max(0,(el.duration||tlA)-1))}catch(e){}},{once:true});
     if(tlB)el.addEventListener('timeupdate',function tu(){if(el.currentTime>=tlB){el.removeEventListener('timeupdate',tu);try{el.pause()}catch(e){}dbg('LIVE TEST reached minute '+(tlB/60));if(el.onended)el.onended()}});
     lines=[];enEl.innerHTML='';liveEn='';heardCount=0;lastText='';sermonMemo='';memoCount=0;testFixes=[];fixCount=0;
-    running=true;ui();lastResult=Date.now();DBG=[];DBG0=Date.now();sessionBegan=Date.now();MISSED=[];dbg('LIVE TEST START '+replayName+' ios='+IOS+((tlA||tlB)?' from minute '+(tlA/60)+(tlB?' to minute '+(tlB/60):' to the end'):'')+' | Sonnet second look '+(sonnetOn()?'on':'off'));setStatus('Live test: starting…');
+    running=true;ui();lastResult=Date.now();DBG=[];DBG0=Date.now();sessionBegan=Date.now();sermonStart();MISSED=[];dbg('LIVE TEST START '+replayName+' ios='+IOS+((tlA||tlB)?' from minute '+(tlA/60)+(tlB?' to minute '+(tlB/60):' to the end'):'')+' | Sonnet second look '+(sonnetOn()?'on':'off'));setStatus('Live test: starting…');
     replayEl=el;testStart=Date.now();
     var ok=await startWhisper(false,el);
     if(!ok){replayEl=null;running=false;ui();setStatus('Live test could not start');return}
