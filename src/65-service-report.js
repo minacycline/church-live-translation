@@ -1,11 +1,19 @@
   // v99 service report: when listening stops, a summary and the full debug log go to the church server (kept 90 days), so problems can be studied later.
   var sessionBegan=0;
+  // v198 one sermon, one row: every report of one running service carries the same sermon id, so the server adds each 5 minute part to the same
+  // row of the sheet instead of making a row per part. The id is made at Start. A Start within 2 minutes of the last sign of life on this device
+  // (the page was reloaded or Stop and Start were tapped in the middle of a sermon) keeps the id, so that sermon stays one row too.
+  var sermonId='',SERMON_GAP=120000;
+  function sermonTouch(){if(!sermonId)return;try{localStorage.setItem('sermonId',sermonId);localStorage.setItem('sermonAt',String(Date.now()))}catch(e){}}
+  function sermonStart(){var now=Date.now(),id='',at=0;try{id=localStorage.getItem('sermonId')||'';at=+localStorage.getItem('sermonAt')||0}catch(e){}
+    sermonId=(id&&now-at<=SERMON_GAP&&now>=at)?id:(devCode()+'-'+new Date(now).toISOString());sermonTouch();return sermonId}
+  setInterval(function(){if(running&&sessionBegan)sermonTouch()},30000);
   function reportBuild(began,test,snap){
     snap=snap||{log:DBG,lines:lines,missed:MISSED,drop:DBGDROP,use:claudeUse};
     var log=snap.log.slice(),cnt=function(re){return log.filter(function(x){return re.test(x)}).length};
     var ls=snap.lines.filter(function(l){return l.en&&!l.rp&&(!l.t0||l.t0>=began-2000)}), /* v118: earlier sessions' captions brought back on screen are not this session */lat=ls.filter(function(l){return l.t0&&l.t1}).map(function(l){return (l.t1-l.t0)/1000}).sort(function(a,b){return a-b});var spd=ls.filter(function(l){return l.tSpeak&&l.t1}).map(function(l){return (l.t1-l.tSpeak)/1000}).sort(function(a,b){return a-b}); /* v168 first word to text */
     return {app:(document.querySelector('meta[name=build]')||{}).content,dir:DIR,dirSwitches:DIRSW_N, /* v170: times the direction was switched while translating */ /* v163: ae Arabic to English, ea English to Arabic (then ar holds the English heard and en the Arabic shown) */page:location.pathname,test:!!test,began:new Date(began).toISOString(),ended:new Date().toISOString(),minutes:Math.round((Date.now()-began)/6000)/10,
-      device:navigator.userAgent,devCode:devCode(),sentences:ls.length, /* v129 */
+      device:navigator.userAgent,devCode:devCode(),sermon:sermonId||undefined,part:partNo+1,sentences:ls.length, /* v129 */
       delay:{median:lat.length?lat[Math.floor(lat.length/2)]:null,slowest:lat.length?lat[lat.length-1]:null},speakDelay:{median:spd.length?spd[Math.floor(spd.length/2)]:null,slowest:spd.length?spd[spd.length-1]:null},
       drops:cnt(/HOLD line lost/),longDrops:cnt(/HOLD no line for/),stalls:cnt(/STREAM line stalled/),down:log.filter(function(x){return /\sDOWN /.test(x)}).map(function(x){return x.slice(0,300)}),
       translateFails:cnt(/TRANSLATE hiccup|careful translator failed|Translation problem/),claude:{requests:snap.use.req,inTokens:snap.use.inTok,outTokens:snap.use.outTok},missed:(snap.missed||[]).slice(),
@@ -112,7 +120,7 @@
         if(part){try{var ac=new AbortController();opt.signal=ac.signal;setTimeout(function(){try{ac.abort()}catch(e){}},45000)}catch(e){}} // a send that hangs on weak Wi-Fi is given up after 45 s and joins the waiting list
         fetch(CLAUDE_PROXY+'/report',opt).then(function(r){delete partFly[key];if(r.ok)partDrop(key);else partsToQueue()},function(){delete partFly[key];partsToQueue()})}
       var wait=lines.filter(function(l){return !l.en&&mine(l)}).map(function(l){return l.t0});
-      lines.forEach(function(l){if(l.en&&mine(l))l.rp=1});partNo++;
+      lines.forEach(function(l){if(l.en&&mine(l))l.rp=1});partNo++;sermonTouch();
       if(soft){clearTimeout(softRepT);sessionBegan=0}
       else{sessionBegan=wait.length?Math.min.apply(null,wait)+2000:Date.now();DBG=[];MISSED=[];dbg('NEXT PART: what came before was reported '+(part?part:'when the page was hidden'))}
       return true;
