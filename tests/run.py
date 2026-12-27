@@ -91,7 +91,7 @@ async def main():
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Q, directory=site))
     threading.Thread(target=srv.serve_forever, daemon=True).start(); url = "http://127.0.0.1:%d/index.html" % srv.server_address[1]
     async with async_playwright() as p:
-        b = await p.chromium.launch(); errs = []
+        b = await getattr(p, os.environ.get("TEST_BROWSER", "chromium")).launch(); errs = []  # TEST_BROWSER=webkit runs the same tests in the Safari engine
         async def page():
             pg = await b.new_page(viewport={"width": 1180, "height": 820}); pg.on("pageerror", lambda e: errs.append(str(e)))
             await pg.route("**/*workers.dev/**", route); await pg.route("**/api.katameros.app/**", lambda r: r.abort())
