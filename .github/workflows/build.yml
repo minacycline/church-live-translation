@@ -56,9 +56,18 @@ jobs:
         continue-on-error: true
         run: |
           python -m playwright install --with-deps webkit
-          TEST_BROWSER=webkit timeout 1800 python tests/run.py test/index.html > /tmp/webkit.txt 2>&1 || true
+          # The whole test file cannot run in WebKit: it has no stand-in microphone, so the microphone tests stop it (seen 2026-12-27, 113 passed
+          # before it stopped). What matters on an iPad is how a report leaves the device, so only those tests run here: parts, sermon id, closing page.
+          python - <<'PY'
+          import re
+          s = open('tests/run.py', encoding='utf-8').read()
+          m = re.search(r'\n        check\(', s)
+          i = s.index('        # v197: a long service leaves in parts')
+          open('/tmp/run_webkit.py', 'w', encoding='utf-8').write(s[:m.start() + 1] + s[i:])
+          PY
+          TEST_BROWSER=webkit timeout 900 python /tmp/run_webkit.py test/index.html > /tmp/webkit.txt 2>&1 || true
           {
-            echo "WebKit (Safari engine) run of tests/run.py on build $V, $(date -u +%FT%TZ). Report only, it does not stop a publish."
+            echo "WebKit (Safari engine) run of the report sending tests of tests/run.py on build $V, $(date -u +%FT%TZ). Report only, it does not stop a publish."
             echo "passed: $(grep -c '^PASS' /tmp/webkit.txt || true)"
             echo "failed: $(grep -c '^FAIL' /tmp/webkit.txt || true)"
             grep '^FAIL' /tmp/webkit.txt | cut -c1-400 || true
