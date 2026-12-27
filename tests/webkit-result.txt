@@ -1,0 +1,10 @@
+WebKit (Safari engine) run of tests/run.py on build v198, 2026-12-27T20:30:35Z. Report only, it does not stop a publish.
+passed: 113
+failed: 2
+FAIL a microphone that gives pure silence is opened again by itself (v186, Mina's 06:36 test)  -> {'calls': 0, 'log': []}
+FAIL slow microphone: the box is on the screen from Start and says the microphone is opening  -> {'micBtnShown': True, 'boxAt0': '', 'boxSlow': '', 'boxOpen': None, 'st1': 0, 'calls1': 0, 'log1': [], 'closing': False, 'stAfterHide': 0, 'stopped': 0, 'premic': False, 'callsBtn': 0, 'hidRel': False, 'backOpen': False, 'boxFast': '', 'st2': 0, 'callsStart': 0, 'log2': [], 'premicAfter': False}
+last lines:
+  File "/home/runner/work/church-live-translation/church-live-translation/tests/run.py", line 355, in main
+    check("box note stays still while he speaks before the first sentence (no swapping with the dots)", x["boxOpen"].startswith("Listening"), x["boxOpen"])
+                                                                                                        ^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'startswith'
