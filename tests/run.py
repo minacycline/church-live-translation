@@ -437,7 +437,7 @@ async def main():
         check("today's readings: with the uncommon words the list still fits and the opening prayer still leads", vg["ctx"] <= 8600 and vg["open"].startswith("بسم الآب"), vg)
         # v197: a long service leaves in parts while it runs, and the part that leaves at a closing page fits what the browser will finish
         M["reports"] = []; M.update(delay=0.3, fail_until=0, replies=[], n=0); pg = await page()
-        k = await pg.evaluate("""async()=>{const H=window.__h,$=i=>document.getElementById(i),w=ms=>new Promise(r=>setTimeout(r,ms)),o={};H.run(true);H.began(Date.now());H.onFinal('ربنا موجود معانا النهارده',[]);await w(2500);
+        k = await pg.evaluate("""async()=>{const H=window.__h,$=i=>document.getElementById(i),w=ms=>new Promise(r=>setTimeout(r,ms)),o={};H.run(true);H.began(Date.now());H.sermon.start();H.onFinal('ربنا موجود معانا النهارده',[]);await w(2500);
           const b0=H.began();H.part.tick();await w(400);o.young=H.began()===b0;H.began(Date.now()-13*60000);const b1=H.began();H.part.tick();await w(900);o.moved=H.began()>b1+12*60000;o.st=H.state();o.left=localStorage.getItem('pendingParts');o.safe=!!localStorage.getItem('pendingReport');
           H.part.tick();await w(300);H.onFinal('المحبة لا تسقط أبدا يا أحبائي',[]);await w(2500);$('go').click();await w(7500);return o}"""); R = M["reports"]; await pg.close()
         check("long service: nothing is sent early, and after 5 minutes the part so far leaves while the service carries on", k["young"] and k["moved"] and k["st"] == 1 and not k["left"] and not k["safe"] and len(R) >= 1 and len(R[0].get("text", [])) == 1 and "REPORT part sent after 5 minutes" in R[0].get("log", "") and R[0].get("minutes", 0) >= 12.9, [k, len(R), str(R[:1])[:300]])
@@ -445,7 +445,7 @@ async def main():
         # v198: every part of one running service carries the same sermon id, so the sheet keeps one row per sermon
         check("one sermon: both parts carry the same sermon id, numbered 1 and 2", len(R) == 2 and bool(R[0].get("sermon")) and R[0].get("sermon") == R[1].get("sermon") and R[0].get("part") == 1 and R[1].get("part") == 2 and R[0]["sermon"].endswith("Z") and "-20" in R[0]["sermon"], [r.get("sermon") for r in R] + [r.get("part") for r in R])
         pg = await page()
-        sm = await pg.evaluate("""()=>{const H=window.__h,a=H.sermon.start(),b=H.sermon.start();localStorage.setItem('sermonAt',String(Date.now()-90000));const c=H.sermon.start();localStorage.setItem('sermonAt',String(Date.now()-200000));const d=H.sermon.start();return {a,b,c,d,now:H.sermon.id()}}"""); await pg.close()
+        sm = await pg.evaluate("""async()=>{const H=window.__h,a=H.sermon.start(),b=H.sermon.start();localStorage.setItem('sermonAt',String(Date.now()-90000));const c=H.sermon.start();await new Promise(r=>setTimeout(r,20));localStorage.setItem('sermonAt',String(Date.now()-200000));const d=H.sermon.start();return {a,b,c,d,now:H.sermon.id()}}"""); await pg.close()
         check("one sermon: a Start within 2 minutes of the last sign of life keeps the sermon id, a later Start makes a new one", sm["a"] == sm["b"] == sm["c"] and sm["d"] != sm["a"] and sm["now"] == sm["d"], sm)
         pg = await page()
         f = await pg.evaluate("""()=>{const H=window.__h,L=[],mk=n=>{const t=[];for(let i=0;i<n;i++)t.push({ar:'النهارده يا أحبائي عايزين نتكلم عن المحبة اللي ربنا علمها لنا',en:'Today my beloved we want to talk about the love that God taught us',s:1.2,sp:2.2});return t};
