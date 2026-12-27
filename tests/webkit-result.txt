@@ -1,5 +1,5 @@
-WebKit (Safari engine) run of the report sending tests of tests/run.py on build v198, 2026-12-27T20:53:24Z. Report only, it does not stop a publish.
-passed: 9
+WebKit (Safari engine) run of the report sending tests of tests/run.py on build v199, 2026-12-27T21:28:49Z. A failure stops the publish.
+passed: 10
 failed: 0
 last lines:
 PASS closing page: a small report is left as it is, and captions are never dropped to make one fit

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v198">
+<meta name="build" content="v199">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -3799,7 +3799,13 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
     // the device's database refused it: keep at least the summary in the small store, and count it so it is shown
     try{var o=JSON.parse(body);o.log='0.0s LOG dropped: this device could not keep the full report';o.logShortened=true;o.sentencesLeftOut=(o.sentencesLeftOut||0)+(o.text||[]).length;o.text=[];var sm=JSON.parse(localStorage.getItem('pendingSmall')||'[]');sm.push(JSON.stringify(o));localStorage.setItem('pendingSmall',JSON.stringify(sm));return true}
     catch(e){try{localStorage.setItem('reportsLost',String((+localStorage.getItem('reportsLost')||0)+1))}catch(x){}return false}})})}
-  function reportPost(body){return fetch(CLAUDE_PROXY+'/report',{method:'POST',headers:{'content-type':'application/json'},body:body}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){return {ok:r.ok,status:r.status,type:(j&&j.error&&j.error.type)||''}})})}
+  // v199: this device sends one report at a time. The church server keeps its waiting list in one place, and two reports that arrive in the same
+  // instant can overwrite each other's entry there (seen 2026-12-27 with three check reports: one was passed on three times, two never were).
+  // A part leaving while the waiting list is being sent, or the other way round, now waits for its turn. Only a report that leaves because the
+  // page is closing goes at once, since it cannot wait.
+  var sendChain=Promise.resolve();
+  function oneAtATime(fn){var p=sendChain.then(fn,fn);sendChain=p.then(function(){},function(){});return p}
+  function reportPost(body){return oneAtATime(function(){return fetch(CLAUDE_PROXY+'/report',{method:'POST',headers:{'content-type':'application/json'},body:body})}).then(function(r){return r.json().catch(function(){return {}}).then(function(j){return {ok:r.ok,status:r.status,type:(j&&j.error&&j.error.type)||''}})})}
   var qBusy=false;
   function qFlush(){ // sends everything waiting on this device, oldest first; stops at the first one the server cannot take right now
     if(qBusy||!CLAUDE_PROXY)return Promise.resolve();qBusy=true;
@@ -3881,7 +3887,7 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
       if(!kept)qAdd(body).then(function(){return qFlush()}); // too large for the small store: straight to the waiting list
       else{partFly[key]=1;var big=bytesOf(body)>KA_MAX,opt={method:'POST',headers:{'content-type':'application/json'},body:body,keepalive:!part&&!big};
         if(part){try{var ac=new AbortController();opt.signal=ac.signal;setTimeout(function(){try{ac.abort()}catch(e){}},45000)}catch(e){}} // a send that hangs on weak Wi-Fi is given up after 45 s and joins the waiting list
-        fetch(CLAUDE_PROXY+'/report',opt).then(function(r){delete partFly[key];if(r.ok)partDrop(key);else partsToQueue()},function(){delete partFly[key];partsToQueue()})}
+        (part?oneAtATime(function(){return fetch(CLAUDE_PROXY+'/report',opt)}):fetch(CLAUDE_PROXY+'/report',opt)).then(function(r){delete partFly[key];if(r.ok)partDrop(key);else partsToQueue()},function(){delete partFly[key];partsToQueue()})}
       var wait=lines.filter(function(l){return !l.en&&mine(l)}).map(function(l){return l.t0});
       lines.forEach(function(l){if(l.en&&mine(l))l.rp=1});partNo++;sermonTouch();
       if(soft){clearTimeout(softRepT);sessionBegan=0}
