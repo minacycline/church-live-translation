@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v196">
+<meta name="build" content="v197">
 <base href="../">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3833,22 +3833,53 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
     var a=partList().filter(function(b){return !partFly[partKey(b)]});if(!a.length)return Promise.resolve();
     return a.reduce(function(p,b){return p.then(function(){return qAdd(b)}).then(function(){partDrop(partKey(b))})},Promise.resolve()).then(function(){return qFlush()}).catch(function(){});
   }
-  function hideSend(){
+  // v197 (Mina 2026-12-27: a 24 minute sermon never left the church iPad; nothing arrived until someone opened the app again).
+  // A report that leaves while the page is being hidden or closed is only finished by the browser when it is under about 64,000 bytes,
+  // and a sermon is far larger (20 minutes on 20 Dec was about 200,000). Two changes:
+  // 1. While the service runs, the part so far is sent every PART_MS (5 minutes), or sooner when its captions reach PART_CH characters,
+  //    with the page open, the whole log, a time limit and the waiting list behind it. What follows is the next part, exactly as after a hidden page.
+  // 2. The part that leaves while the page is hidden or closed is made to fit KA_MAX bytes: the captions are never touched; the log for that
+  //    one send is thinned (sound meter and status lines first, then the other running notes). What was heard with its time and every problem line stay.
+  var PART_MS=300000,PART_CH=18000,KA_MAX=60000;
+  function bytesOf(s){try{return new Blob([s]).size}catch(e){return String(s).length*2}}
+  function hideFit(o){
+    var body=reportFit(o);if(bytesOf(body)<=KA_MAX)return body;
+    var all=String(o.log||'').split('\n'),keep=all,i,
+      tiers=[/^[\d.]+s (audio frames|STATUS Listening|EARLY|LEARNED mic|SX hint|NO WAIT)/,/^[\d.]+s (SONNET|MEMO|FIX |LIBRARY)/,/^[\d.]+s TRANSLATED /],
+      put=function(){o.log='0.0s LOG thinned so this report could leave while the page was closing: '+(all.length-keep.length)+' of '+all.length+' lines left out\n'+keep.join('\n');o.logShortened=true;body=JSON.stringify(o);return bytesOf(body)<=KA_MAX};
+    for(i=0;i<tiers.length;i++){keep=keep.filter(function(x){return !tiers[i].test(x)});if(put())return body}
+    keep=keep.filter(function(x){return /STREAM heard|HOLD |DOWN |stalled|hiccup|failed|problem|REPORT|PART|START|STOP|MIC /i.test(x)});if(put())return body;
+    while(keep.length>20){keep=keep.slice(Math.ceil(keep.length*0.2));if(put())return body}
+    return body; // the captions alone are too large: it goes as before and waits on the device if the page closes first
+  }
+  function partTick(){
+    try{if(!sessionBegan||!running||softOn||replayEl||document.hidden)return;
+      var b=sessionBegan,ch=0;lines.forEach(function(l){if(l.en&&!l.rp&&l.t0&&l.t0>=b-2000)ch+=String(l.ar||'').length+String(l.en||'').length});
+      if(Date.now()-b>=PART_MS)hideSend('after '+Math.round(PART_MS/60000)+' minutes');
+      else if(ch>=PART_CH)hideSend('because the captions so far reached '+PART_CH+' characters');
+    }catch(e){}
+  }
+  setInterval(partTick,30000);
+  // a part or report still on this device is tried again every 2 minutes and when the connection comes back, not only at the next start
+  function repRetry(){try{partsToQueue().then(function(){return qFlush()})}catch(e){}}
+  setInterval(repRetry,120000);window.addEventListener('online',repRetry);
+  function hideSend(part){ // part: empty when the page is hidden or closed; else why a part is sent with the page open
     if(!CLAUDE_PROXY||!sessionBegan||!running||replayEl)return false;
     var b0=sessionBegan,soft=!!softOn,mine=function(l){return !l.rp&&l.t0&&l.t0>=b0-2000};
     if(!lines.some(function(l){return l.en&&mine(l)}))return false; // nothing translated in this part: the safety copy is enough
     try{
-      dbg('REPORT sent because the page was hidden or closed'+(soft?' after Stop':' (if the page comes back, what follows is a new part)'));
-      var o=reportBuild(b0,false,null),body=reportFit(o),key=o.began,kept=false;
+      dbg(part?('REPORT part sent '+part+' (the service carries on, what follows is the next part)'):('REPORT sent because the page was hidden or closed'+(soft?' after Stop':' (if the page comes back, what follows is a new part)')));
+      var o=reportBuild(b0,false,null),body=part?reportFit(o):hideFit(o),key=o.began,kept=false;
       try{var a=partList();a.push(body);localStorage.setItem('pendingParts',JSON.stringify(a));kept=true}catch(e){}
       try{localStorage.removeItem('pendingReport')}catch(e){}
       if(!kept)qAdd(body).then(function(){return qFlush()}); // too large for the small store: straight to the waiting list
-      else{partFly[key]=1;var big=true;try{big=new Blob([body]).size>60000}catch(e){}
-        fetch(CLAUDE_PROXY+'/report',{method:'POST',headers:{'content-type':'application/json'},body:body,keepalive:!big}).then(function(r){delete partFly[key];if(r.ok)partDrop(key);else partsToQueue()},function(){delete partFly[key];partsToQueue()})}
+      else{partFly[key]=1;var big=bytesOf(body)>KA_MAX,opt={method:'POST',headers:{'content-type':'application/json'},body:body,keepalive:!part&&!big};
+        if(part){try{var ac=new AbortController();opt.signal=ac.signal;setTimeout(function(){try{ac.abort()}catch(e){}},45000)}catch(e){}} // a send that hangs on weak Wi-Fi is given up after 45 s and joins the waiting list
+        fetch(CLAUDE_PROXY+'/report',opt).then(function(r){delete partFly[key];if(r.ok)partDrop(key);else partsToQueue()},function(){delete partFly[key];partsToQueue()})}
       var wait=lines.filter(function(l){return !l.en&&mine(l)}).map(function(l){return l.t0});
       lines.forEach(function(l){if(l.en&&mine(l))l.rp=1});partNo++;
       if(soft){clearTimeout(softRepT);sessionBegan=0}
-      else{sessionBegan=wait.length?Math.min.apply(null,wait)+2000:Date.now();DBG=[];MISSED=[];dbg('NEXT PART: what came before was reported when the page was hidden')}
+      else{sessionBegan=wait.length?Math.min.apply(null,wait)+2000:Date.now();DBG=[];MISSED=[];dbg('NEXT PART: what came before was reported '+(part?part:'when the page was hidden'))}
       return true;
     }catch(e){return false}
   }
