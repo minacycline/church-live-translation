@@ -153,6 +153,19 @@
       out.push(w.slice(i,i+n).join(' '));i+=n}
     if(i<W)out.push(w.slice(i).join(' '));
     return out}
+  // v200: see unitQueue. BOX_END = the piece ends a sentence; BOX_PAUSE = it ends at a natural pause; boxTail = the unfinished words at the end of a piece that should wait for what follows
+  var BXHOLD=null,BXLAST=null,bxHoldT=null,BOX_END=/[.!?\u2026]["\u201d\u2019')\]]*$/,BOX_PAUSE=/[,;:\u2014\u2013-]["\u201d\u2019')\]]*$/,BOX_WEAK2=/^(what|how|why|then|also)$/i;
+  function boxWeak(x){x=String(x||'').replace(/[^A-Za-z']/g,'');return !!x&&(PG_WEAK.test(x)||BOX_WEAK2.test(x))}
+  function lowJoin(e){return /^(And|But|So|Then|When|While|Who|Whom|Whose|That|Which|Because|Or|Of|To|In|On|At|With|For|From|As|If|Until|Even|Not|Where|How|What|The|A|An)\b/.test(e)?e.charAt(0).toLowerCase()+e.slice(1):e}
+  function boxTail(t){
+    var w=String(t||'').replace(/\s+/g,' ').trim().split(' '),W=w.length;if(!W||!w[0])return '';
+    var last=w[W-1];if(BOX_END.test(last)||BOX_PAUSE.test(last)||!boxWeak(last))return '';
+    var p=-1;for(var i=W-2;i>=0&&i>=W-8;i--)if(BOX_END.test(w[i])||BOX_PAUSE.test(w[i])){p=i;break}
+    var k;if(p>=0&&W-1-p<=6)k=W-1-p;
+    else{k=1;var content=0;while(k<6&&W-k-1>=0){var pv=w[W-k-1];if(BOX_END.test(pv)||BOX_PAUSE.test(pv))break;
+        if(boxWeak(pv))k++;else if(!content&&W-k-2>=0&&boxWeak(w[W-k-2])&&!BOX_PAUSE.test(w[W-k-2])&&!BOX_END.test(w[W-k-2])){k++;content=1}else break}}
+    if(k<W&&W-k<3)return W<=6?w.join(' '):''; // too little would be left in the box: a short piece waits whole, a longer one is shown as it is
+    return w.slice(W-k).join(' ')}
   function unitDwell(u){return Math.max(2500,Math.min(9000,1200+wc(u.t)*330))} // about three words a second, plus a moment to find the line
   function unitQueue(){
     var now=Date.now();
@@ -160,16 +173,32 @@
       if(!l.en){if(now-(l.t0||now)<16000)break;continue} // an earlier sentence is still being translated: keep the order (but never wait on it for long)
       l.q=1;if(!l.id)l.id='l'+(++lineSeq);
       // v180: Mina 2026-12-12 asked for full sentences: a sentence cut at a comma shows its first half at once, and its second half is added into the SAME box when it fits (no roll in between)
-      var pl=i>0?lines[i-1]:null,ju=pl&&pl.cHead?(PEND.length?PEND[PEND.length-1]:(UNITS.length?UNITS[UNITS.length-1]:null)):null;
-      if(ju&&ju.lid===pl.id&&ju.n===1){var e2=cleanEn(l.en),jt=ju.t.replace(/[.]\s*$/,',')+' '+(/^(And|But|So|Then|When|While|Who|Whom|Whose|That|Which|Because|Or|Of|To|In|On|At|With|For|From|As|If|Until|Even|Not|Where|How|What|The|A|An)\b/.test(e2)?e2.charAt(0).toLowerCase()+e2.slice(1):e2),mj=boxMeasure();
-        if(mj&&boxFits(mj,jt)){ju.t=jt;ju.src=jt;ju.lid=l.id;if(l.ref)ju.ref=l.ref;ju.joined=(ju.joined||1)+1;try{dbg('BOX second half added to the same box')}catch(e){}continue}}
-      var pg=boxPages(cleanEn(l.en));
-      pg.forEach(function(t,j){PEND.push({id:'u'+(++unitSeq),t:t,ref:j===pg.length-1?(l.ref||''):'',n:pg.length,lid:l.id,src:cleanEn(l.en)})})}
+      // v200 (Mina 2026-12-27): a box never ends in the middle of a phrase. The hearing sometimes cuts a sentence before it is finished ("...in the name of" / "Jesus ...").
+      // The unfinished last words (back to the last comma, or the small joining words at the end) wait and open the next box together with what follows;
+      // if nothing follows within a few seconds they are shown after all. A piece that carries on the sentence before it goes into the SAME box when it fits (as in v180).
+      var pl=i>0?lines[i-1]:null,e0=cleanEn(l.en),carry='';
+      if(BXHOLD){carry=BXHOLD.t;BXHOLD=null}
+      var cont=!!(pl&&BXLAST&&BXLAST.id===pl.id&&(pl.cHead||(BXLAST.open&&(carry||/^[a-z]/.test(e0)||lowJoin(e0)!==e0)))),ju=cont?(PEND.length?PEND[PEND.length-1]:(UNITS.length?UNITS[UNITS.length-1]:null)):null;
+      var full=carry?carry+' '+lowJoin(e0):e0,open=/[A-Za-z]/.test(e0)&&!BOX_END.test(e0),tail=(open&&!l.ref)?boxTail(full):'',body=tail?full.slice(0,full.length-tail.length).trim():full;
+      BXLAST={id:l.id,open:open};
+      if(tail&&!body){BXHOLD={t:tail,at:now,lid:l.id,uid:''};try{dbg('BOX unfinished words wait for the next box: "'+tail+'"')}catch(e){}continue}
+      if(tail)try{dbg('BOX unfinished words wait for the next box: "'+tail+'"')}catch(e){}
+      if(carry)try{dbg('BOX words that waited open this box: "'+carry+'"')}catch(e){}
+      if(ju&&ju.lid===pl.id&&ju.n===1){var jt=ju.t.replace(/[.]\s*$/,',')+' '+(carry?body:lowJoin(body)),mj=boxMeasure();
+        if(mj&&boxFits(mj,jt)){ju.t=jt;ju.src=jt;ju.lid=l.id;if(l.ref)ju.ref=l.ref;ju.open=open;ju.joined=(ju.joined||1)+1;if(tail)BXHOLD={t:tail,at:now,lid:l.id,uid:ju.id};try{dbg('BOX second half added to the same box')}catch(e){}continue}}
+      var pg=boxPages(body),first=PEND.length;
+      pg.forEach(function(t,j){PEND.push({id:'u'+(++unitSeq),t:t,ref:j===pg.length-1?(l.ref||''):'',n:pg.length,lid:l.id,src:body,open:j===pg.length-1&&open})});
+      if(tail)BXHOLD={t:tail,at:now,lid:l.id,uid:PEND[PEND.length-1].id}}
+    // v200: words that waited for a next piece that did not come are shown: in their own box if it is still there and they fit, else in a box of their own
+    if(BXHOLD){var later=lines.some(function(l){return !l.q&&!l.en}),speaking=now-(typeof lastSpeechAt==='number'?lastSpeechAt:0)<2000,age=now-BXHOLD.at;
+      if(age>14000||(!later&&!speaking&&age>3000)){var hu=null,hc=PEND.concat(UNITS.length?[UNITS[UNITS.length-1]]:[]);hc.forEach(function(u){if(u.id===BXHOLD.uid)hu=u});
+        var mh=boxMeasure();if(hu&&mh&&boxFits(mh,hu.t+' '+BXHOLD.t)){hu.t=hu.t+' '+BXHOLD.t;hu.src=hu.src?hu.src+' '+BXHOLD.t:hu.t}else PEND.push({id:'u'+(++unitSeq),t:BXHOLD.t,ref:'',n:1,lid:BXHOLD.lid,src:BXHOLD.t,open:true});
+        try{dbg('BOX words that waited are shown, nothing followed')}catch(e){}BXHOLD=null}}
     // two short sentences waiting together share one page
-    for(var k=0;k<PEND.length-1;k++){var a=PEND[k],b=PEND[k+1];if(a.n===1&&b.n===1&&!a.ref&&wc(a.t)+wc(b.t)<=16){var mm=boxMeasure();if(mm&&boxFits(mm,a.t+' '+b.t)){a.t=a.t+' '+b.t;a.src=a.t;a.ref=b.ref;PEND.splice(k+1,1);k--}}}
+    for(var k=0;k<PEND.length-1;k++){var a=PEND[k],b=PEND[k+1];if(a.n===1&&b.n===1&&!a.ref&&!a.open&&!b.open&&wc(a.t)+wc(b.t)<=16){var mm=boxMeasure();if(mm&&boxFits(mm,a.t+' '+b.t)){a.t=a.t+' '+b.t;a.src=a.t;a.ref=b.ref;PEND.splice(k+1,1);k--}}}
   }
   function unitRelease(){
-    unitQueue();clearTimeout(relTimer);
+    unitQueue();clearTimeout(relTimer);clearTimeout(bxHoldT);if(BXHOLD)bxHoldT=setTimeout(render,1000);
     var now=Date.now(),cur=UNITS.length?UNITS[UNITS.length-1]:null;
     if(!PEND.length){if(lines.some(function(l){return !l.q&&!l.en}))relTimer=setTimeout(render,700);return}
     var need=cur?unitDwell(cur):0;if(cur&&PEND.length>2)need=Math.max(2500,Math.round(need*0.7)); // falling behind: a little quicker, never rushed
@@ -185,7 +214,7 @@
   function renderBox(){
     var hist=$('hist'),box=$('cbox');
     if(!hist||!box||hist.parentNode!==enEl){enEl.innerHTML='';hist=document.createElement('div');hist.id='hist';box=document.createElement('div');box.id='cbox';enEl.appendChild(hist);enEl.appendChild(box);
-      UNITS=[];PEND=[];relAt=0;relayWH=(window.innerWidth||0)+'x'+(window.innerHeight||0);lines.forEach(function(l){if(l.en)l.q=1})} // a fresh screen starts clean: sentences from before are not played again
+      UNITS=[];PEND=[];BXHOLD=null;BXLAST=null;relAt=0;relayWH=(window.innerWidth||0)+'x'+(window.innerHeight||0);lines.forEach(function(l){if(l.en)l.q=1})} // a fresh screen starts clean: sentences from before are not played again
     unitRelease();
     var cur=UNITS.length?UNITS[UNITS.length-1]:null,histN=Math.min(window.innerWidth||9999,window.innerHeight||9999)<=500?2:6,past=UNITS.slice(-(histN+1),-1); // v131: on a phone only the last two sentences stay above the box
     // v130: the history is only touched when a sentence joins or leaves it. Before, every redraw (they come many times a second while he speaks)
