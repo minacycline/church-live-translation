@@ -1,8 +1,8 @@
-WebKit (Safari engine) run of the report sending tests of tests/run.py on build v202, 2026-12-28T02:46:07Z. A failure stops the publish.
-passed: 17
+WebKit (Safari engine) run of the report sending tests of tests/run.py on build v203, 2026-12-28T23:03:30Z. A failure stops the publish.
+passed: 23
 failed: 0
 last lines:
-PASS phone held sideways: the box is taller and reaches down to the bottom tag
+PASS iPad: turned sideways and back, the text size, the box and every sentence above it are exactly where they were
 PASS no page errors
 
 all passed
