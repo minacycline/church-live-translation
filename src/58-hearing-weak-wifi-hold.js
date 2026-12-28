@@ -8,7 +8,7 @@
   var WIFI_EN='Weak Wi-Fi: the translation may be delayed.',WIFI_AR='ضعف في شبكة الإنترنت: قد تتأخر الترجمة قليلًا.';
   function holdNote(t){try{var g=$('liveTag'),a=$('liveTagA'),b=$('liveTagB');if(!g||!a)return;var ea=DIR==='ea',T=ea?EA_TXT:AE_TXT;
     if(t){a.textContent=ea?WIFI_AR:WIFI_EN;if(b){b.textContent=ea?WIFI_EN:WIFI_AR;b.setAttribute('dir',ea?'ltr':'rtl')}g.title=t}else{a.textContent=T.tagA;if(b){b.textContent=T.tagB;b.removeAttribute('dir')}g.title=''}
-    g.classList.toggle('weak',!!t)}catch(e){}}
+    g.classList.toggle('weak',!!t);document.body.classList.toggle('weakwifi',!!t)}catch(e){}}  // v201: the whole frame and both bars turn red on weak Wi-Fi
   setInterval(function(){
     if(!HOLD.drain.length)return;var ws=DG.ws;if(!ws||ws.readyState!==1||!DG.live)return;
     var sent=0;while(HOLD.drain.length&&sent<SR16*0.5&&ws.bufferedAmount<48000){var f=HOLD.drain.shift();HOLD.dn-=f.length;sent+=f.length;dgSend(ws,f)}
