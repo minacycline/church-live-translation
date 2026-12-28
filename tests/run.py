@@ -498,6 +498,24 @@ async def main():
         pg = await page(); await pg.set_viewport_size({"width": 844, "height": 390}); await pg.wait_for_timeout(300)
         r = await pg.evaluate(BOXQ, [["We thank God for this day.", 2500]]); await pg.close()
         check("phone held sideways: the box is taller and reaches down to the bottom tag", r["pos"] == "fixed" and r["box"][2] >= 0.55 * r["vh"] and 4 <= r["note"] - r["box"][1] <= 24 and r["box"][0] >= 60, r)
+        # v203: turning the screen and turning it back leaves every caption where it was, and a phone has its size from the first second
+        TURNQ = r"""async(p)=>{const H=window.__h,B=H.box,w=ms=>new Promise(r=>setTimeout(r,ms));try{document.getElementById('gateScr').style.display='none'}catch(e){}H.run(true);H.ui();
+          for(const t of p){B.push(t);await w(1200)}for(let i=0;i<60&&B.pend().length;i++)await w(1000);await w(3000);return 1}"""
+        TURNS = r"""()=>{const q=s=>Array.prototype.map.call(document.querySelectorAll(s),el=>{const r=el.getBoundingClientRect();return [el.textContent.trim().slice(0,40),Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height),getComputedStyle(el).fontSize]});
+          return {fs:getComputedStyle(document.documentElement).getPropertyValue('--fs').trim(),hist:q('#hist p:not(.out) .hi'),box:q('#cbox .bx:not(.out) .bt'),cbox:q('#cbox').map(x=>x.slice(1,5))}}"""
+        FSQ = "()=>getComputedStyle(document.documentElement).getPropertyValue('--fs').trim()"
+        for nm, vw, vh, want in (("phone", 440, 956, "29px"), ("iPad", 810, 1080, "46px")):
+            pg = await b.new_page(viewport={"width": vw, "height": vh}); pg.on("pageerror", lambda e: errs.append(str(e)))
+            await pg.route("**/*workers.dev/**", route); await pg.route("**/api.katameros.app/**", lambda r: r.abort()); await pg.route("**/fonts.g*/**", lambda r: r.abort())
+            await pg.add_init_script("try{localStorage.setItem('sonnet','off')}catch(e){}"); await pg.goto(url); await pg.wait_for_timeout(4000)
+            f0 = await pg.evaluate(FSQ)
+            check(nm + ": the text size is fitted to the screen when the app opens, with no turn needed", f0 == want, f0)
+            await pg.evaluate(TURNQ, ["We thank God for this day.", "We begin, as always, in the name of the Father, the Son, and the Holy Spirit, one God, Amen.", "My beloved, each one of us needs the Lord to open the eyes of his heart.", "So let us ask Him today with faith."])
+            s1 = await pg.evaluate(TURNS)
+            await pg.set_viewport_size({"width": vh, "height": vw}); await pg.wait_for_timeout(2500); s2 = await pg.evaluate(TURNS)
+            await pg.set_viewport_size({"width": vw, "height": vh}); await pg.wait_for_timeout(2500); s3 = await pg.evaluate(TURNS); await pg.close()
+            check(nm + ": captions are on screen before the turn, and sideways they are laid out for the wider screen", len(s1["box"]) == 1 and len(s1["hist"]) >= 1 and len(s2["box"]) == 1 and s2["cbox"] != s1["cbox"], [s1, s2])
+            check(nm + ": turned sideways and back, the text size, the box and every sentence above it are exactly where they were", s3 == s1, [s1, s3])
         check("no page errors", not errs, errs[:3]); await b.close()
     srv.shutdown(); print("\n%d failed" % len(FAILS) if FAILS else "\nall passed"); sys.exit(1 if FAILS else 0)
 asyncio.run(main())
