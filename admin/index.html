@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v200">
+<meta name="build" content="v201">
 <base href="../">
 <meta name="view" content="admin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -574,6 +574,18 @@ body.running.ea #en #cbox .ref{color:#1e3a8a}
 /* v174: the note in the box between Start and the first sentence (both languages, smaller and softer than a caption) */
 body.running #en #cbox .bx .bw{display:flex;flex-direction:column;align-items:center;gap:.35em;font-size:.62em;font-weight:600;line-height:1.3;opacity:.8}
 body.running #en #cbox .bx .bw .bw2{font-size:.8em}
+/* v201 (Mina 2026-12-27, picked from pictures): one box on both pages = his cream color with his small cross pattern (the picture he sent), black words. The color AROUND the screen tells the page: deep green = English words (Arabic to English), deep blue = Arabic words (English to Arabic). Red is kept for a problem only: on weak Wi-Fi the frame and both bars turn red on either page and go back when the connection returns. Supersedes v173 (yellow / light blue box) and the red frame and bars. The far-from-microphone amber bottom bar is unchanged */
+body.running #en #cbox,body.running.ea #en #cbox{background:#d6d4c4 url("data:image/png;base64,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") repeat;background-size:46px 46px;color:#121214}
+body.running #en .ref{color:#a7d7b8;border-color:#a7d7b8}
+body.running.ea #en .ref{color:#b7c9ea;border-color:#b7c9ea}
+body.running #en #cbox .ref{color:#1f5f3a;border-color:#1f5f3a}
+body.running.ea #en #cbox .ref{color:#1e3a6e;border-color:#1e3a6e}
+body.running:not(.viewing):not(.noframe)::after{border:3px solid #1f5f3a}
+body.running.ea:not(.viewing):not(.noframe)::after{border-color:#1e3a6e}
+body.running:not(.viewing):not(.noframe) #liveTag,body.running:not(.viewing):not(.noframe) #betaNote{background:#1f5f3a}
+body.running.ea:not(.viewing):not(.noframe) #liveTag,body.running.ea:not(.viewing):not(.noframe) #betaNote{background:#1e3a6e}
+body.running.weakwifi:not(.viewing):not(.noframe)::after{border:6px solid #a32626}
+body.running:not(.viewing):not(.noframe) #liveTag.weak,body.running.weakwifi:not(.viewing):not(.noframe) #liveTag,body.running.weakwifi:not(.viewing):not(.noframe) #betaNote{background:#a32626}
 </style>
 <main>
   <div id="en"></div>
@@ -3064,7 +3076,7 @@ body.running #en #cbox .bx .bw .bw2{font-size:.8em}
   var WIFI_EN='Weak Wi-Fi: the translation may be delayed.',WIFI_AR='ضعف في شبكة الإنترنت: قد تتأخر الترجمة قليلًا.';
   function holdNote(t){try{var g=$('liveTag'),a=$('liveTagA'),b=$('liveTagB');if(!g||!a)return;var ea=DIR==='ea',T=ea?EA_TXT:AE_TXT;
     if(t){a.textContent=ea?WIFI_AR:WIFI_EN;if(b){b.textContent=ea?WIFI_EN:WIFI_AR;b.setAttribute('dir',ea?'ltr':'rtl')}g.title=t}else{a.textContent=T.tagA;if(b){b.textContent=T.tagB;b.removeAttribute('dir')}g.title=''}
-    g.classList.toggle('weak',!!t)}catch(e){}}
+    g.classList.toggle('weak',!!t);document.body.classList.toggle('weakwifi',!!t)}catch(e){}}  // v201: the whole frame and both bars turn red on weak Wi-Fi
   setInterval(function(){
     if(!HOLD.drain.length)return;var ws=DG.ws;if(!ws||ws.readyState!==1||!DG.live)return;
     var sent=0;while(HOLD.drain.length&&sent<SR16*0.5&&ws.bufferedAmount<48000){var f=HOLD.drain.shift();HOLD.dn-=f.length;sent+=f.length;dgSend(ws,f)}
