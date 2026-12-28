@@ -46,7 +46,12 @@
     render();
   }
   function onResize(){try{fit()}catch(e){}try{if(running)Array.prototype.slice.call(document.querySelectorAll('#cbox .bx.out')).forEach(function(el){el.remove()})}catch(e){}clearTimeout(relayT);relayT=setTimeout(function(){try{boxRelayout()}catch(e){dbg('SCREEN relayout failed: '+e.message)}},250)}
-  window.addEventListener('resize',onResize);window.addEventListener('orientationchange',function(){setTimeout(onResize,300)});
+  window.addEventListener('resize',onResize);window.addEventListener('orientationchange',function(){setTimeout(onResize,300);setTimeout(onResize,1000)}); // v203: a second look a second after a turn, for a device that is still reporting its old size at the first one (when the size is unchanged nothing is laid out again)
+  // v203 (Mina 2026-12-28: after turning the screen and turning it back, things did not land in the same place). Measured on a phone-size screen: the step that fits the
+  // text size to the screen (fit) only ran when the screen changed size. It did not run when the app opened (applyView runs before the caption area exists) or at Start
+  // (the box screen returns before it). So a phone showed the full size (46) until the first turn and the phone size (29 upright) ever after. It now runs when the app
+  // opens and when the caption screen is first drawn, so the size is the same before and after a turn.
+  try{fit()}catch(e){}
   // The app tunes itself from what it observes and remembers it on this device (it cannot rewrite its own code, but it can adjust its settings)
   var LEARN={};try{LEARN=JSON.parse(localStorage.getItem('learn')||'{}')||{}}catch(e){LEARN={}}
   function learnSave(){try{localStorage.setItem('learn',JSON.stringify(LEARN))}catch(e){}}
