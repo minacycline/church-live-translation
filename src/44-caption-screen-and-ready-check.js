@@ -213,7 +213,7 @@
   function boxWait(k){clearTimeout(BOXWAIT_T);if(BOXWAIT===k)return;BOXWAIT=k;try{if(running)render()}catch(e){}}
   function renderBox(){
     var hist=$('hist'),box=$('cbox');
-    if(!hist||!box||hist.parentNode!==enEl){enEl.innerHTML='';hist=document.createElement('div');hist.id='hist';box=document.createElement('div');box.id='cbox';enEl.appendChild(hist);enEl.appendChild(box);
+    if(!hist||!box||hist.parentNode!==enEl){enEl.innerHTML='';hist=document.createElement('div');hist.id='hist';box=document.createElement('div');box.id='cbox';enEl.appendChild(hist);enEl.appendChild(box);try{fit()}catch(e){} /* v203: the text size is fitted to this screen before the first sentence is measured */
       UNITS=[];PEND=[];BXHOLD=null;BXLAST=null;relAt=0;relayWH=(window.innerWidth||0)+'x'+(window.innerHeight||0);lines.forEach(function(l){if(l.en)l.q=1})} // a fresh screen starts clean: sentences from before are not played again
     unitRelease();
     var cur=UNITS.length?UNITS[UNITS.length-1]:null,histN=Math.min(window.innerWidth||9999,window.innerHeight||9999)<=500?2:6,past=UNITS.slice(-(histN+1),-1); // v131: on a phone only the last two sentences stay above the box
