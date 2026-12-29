@@ -516,6 +516,20 @@ async def main():
             await pg.set_viewport_size({"width": vw, "height": vh}); await pg.wait_for_timeout(2500); s3 = await pg.evaluate(TURNS); await pg.close()
             check(nm + ": captions are on screen before the turn, and sideways they are laid out for the wider screen", len(s1["box"]) == 1 and len(s1["hist"]) >= 1 and len(s2["box"]) == 1 and s2["cbox"] != s1["cbox"], [s1, s2])
             check(nm + ": turned sideways and back, the text size, the box and every sentence above it are exactly where they were", s3 == s1, [s1, s3])
+        # v206: a Home Screen app is left with a page shorter than the screen after a turn (by the status bar); the box must stay just above the bottom bar
+        GAPQ = "()=>{const c=document.getElementById('cbox').getBoundingClientRect(),n=document.getElementById('betaNote').getBoundingClientRect();return [Math.round(c.top),Math.round(c.bottom),Math.round(n.top-c.bottom)]}"
+        for nm, vw, vh, up, side in (("phone", 440, 956, (62, 0, 34, 0), (0, 62, 21, 62)), ("iPad", 820, 1180, (24, 0, 20, 0), (24, 0, 20, 0))):
+            pg = await b.new_page(viewport={"width": vw, "height": vh}); pg.on("pageerror", lambda e: errs.append(str(e)))
+            cdp = await pg.context.new_cdp_session(pg) if os.environ.get("TEST_BROWSER", "chromium") == "chromium" else None  # the notch and home bar can only be set in Chromium
+            async def inset(t):
+                if cdp: await cdp.send("Emulation.setSafeAreaInsetsOverride", {"insets": {"top": t[0], "right": t[1], "bottom": t[2], "left": t[3]}})
+            await pg.route("**/*workers.dev/**", route); await pg.route("**/api.katameros.app/**", lambda r: r.abort()); await pg.route("**/fonts.g*/**", lambda r: r.abort())
+            await pg.add_init_script("try{localStorage.setItem('sonnet','off')}catch(e){}"); await inset(up); await pg.goto(url); await pg.wait_for_timeout(4000)
+            await pg.evaluate(TURNQ, ["We thank God for this day.", "So let us ask Him today with faith."]); g1 = await pg.evaluate(GAPQ)
+            await pg.set_viewport_size({"width": vh, "height": vw}); await inset(side); await pg.wait_for_timeout(2000); g2 = await pg.evaluate(GAPQ)
+            await pg.set_viewport_size({"width": vw, "height": vh}); await inset(up); await pg.add_style_tag(content="html{height:calc(100% - " + str(up[0]) + "px)!important}")
+            await pg.wait_for_timeout(2500); g3 = await pg.evaluate(GAPQ); await pg.close()
+            check(nm + " with a notch and home bar: the box sits just above the bottom bar at the start, sideways and after turning back, also when the page is left short", g3 == g1 and all(4 <= g[2] <= 24 for g in (g1, g2, g3)), [g1, g2, g3])
         check("no page errors", not errs, errs[:3]); await b.close()
     srv.shutdown(); print("\n%d failed" % len(FAILS) if FAILS else "\nall passed"); sys.exit(1 if FAILS else 0)
 asyncio.run(main())
