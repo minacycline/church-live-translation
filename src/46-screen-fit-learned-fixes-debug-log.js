@@ -10,7 +10,7 @@
     if(!enEl)return;
     var root=document.documentElement,base=parseInt(S.get('size','46'),10)||46;
     // phones and small tablets: scale the chosen size to the screen, so the text starts at a sensible size on every device and A-/A+ still make it smaller or larger
-    var vw=window.innerWidth||1024,vh=window.innerHeight||768,k=Math.min(1,Math.min(vw,vh*1.2)/15/46);base=Math.max(16,Math.round(base*k));var fs=base;
+    var vw=window.innerWidth||1024,vh=window.innerHeight||768,up=vh>vw&&vw<=500,k=Math.min(1,Math.min(vw,vh*1.2)/(up?12.2:15)/46); /* v207 (Mina 2026-12-28): an upright phone starts at about 36 on a large iPhone, not 29 */ base=Math.max(16,Math.round(base*k));var fs=base;
     root.style.setProperty('--fs',fs+'px');
     function over(){var ps=enEl.querySelectorAll('p');if(!ps.length)return false;var f=ps[0],l=ps[ps.length-1];return (l.offsetTop+l.offsetHeight-f.offsetTop)>enEl.clientHeight+1} // layout positions, not on-screen ones: a new line slides in from slightly below, and counting that slide made every new line shrink all the text to the smallest size for half a second
     if(document.body.classList.contains('running')&&$('cbox')){enEl.classList.remove('over');return}

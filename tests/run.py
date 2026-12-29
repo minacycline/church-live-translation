@@ -504,7 +504,7 @@ async def main():
         TURNS = r"""()=>{const q=s=>Array.prototype.map.call(document.querySelectorAll(s),el=>{const r=el.getBoundingClientRect();return [el.textContent.trim().slice(0,40),Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height),getComputedStyle(el).fontSize]});
           return {fs:getComputedStyle(document.documentElement).getPropertyValue('--fs').trim(),hist:q('#hist p:not(.out) .hi'),box:q('#cbox .bx:not(.out) .bt'),cbox:q('#cbox').map(x=>x.slice(1,5))}}"""
         FSQ = "()=>getComputedStyle(document.documentElement).getPropertyValue('--fs').trim()"
-        for nm, vw, vh, want in (("phone", 440, 956, "29px"), ("iPad", 810, 1080, "46px")):
+        for nm, vw, vh, want in (("phone", 440, 956, "36px"), ("iPad", 810, 1080, "46px")):
             pg = await b.new_page(viewport={"width": vw, "height": vh}); pg.on("pageerror", lambda e: errs.append(str(e)))
             await pg.route("**/*workers.dev/**", route); await pg.route("**/api.katameros.app/**", lambda r: r.abort()); await pg.route("**/fonts.g*/**", lambda r: r.abort())
             await pg.add_init_script("try{localStorage.setItem('sonnet','off')}catch(e){}"); await pg.goto(url); await pg.wait_for_timeout(4000)
