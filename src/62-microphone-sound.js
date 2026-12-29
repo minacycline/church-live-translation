@@ -55,7 +55,7 @@
   function tipFit(force){try{var n=$('betaNote'),b=$('betaNoteB');if(!b||(n&&n.classList.contains('low')))return;var c=document.body.classList,k=MIC_TIP+'|'+innerWidth+'x'+innerHeight+'|'+['running','viewing','noframe','ea'].map(function(x){return c.contains(x)?1:0}).join('');if(!force&&k===TIPK)return;TIPK=k;if(b.textContent!==MIC_TIP)b.textContent=MIC_TIP;if(TIP_SHORT[MIC_TIP]&&innerWidth<600)b.textContent=TIP_SHORT[MIC_TIP];barFit()}catch(e){}}
   // v193 (Mina 2026-12-20): the red bars run the full width and grow with the screen; the top buttons and the Pause row move in by the bars' real height so nothing sits under the red
   function barFit(){try{var st=document.body.style,t=$('liveTag'),n=$('betaNote');st.setProperty('--barT',(t&&t.offsetHeight||0)+'px');st.setProperty('--barB',(n&&n.offsetHeight||0)+'px')}catch(e){}}
-  try{if(typeof ResizeObserver!=='undefined'){var BRO=new ResizeObserver(function(){barFit()});BRO.observe($('liveTag'));BRO.observe($('betaNote'))}}catch(e){}
+  try{if(typeof ResizeObserver!=='undefined'){var BRO=new ResizeObserver(function(){barFit()});BRO.observe($('liveTag'),{box:'border-box'});BRO.observe($('betaNote'),{box:'border-box'}) /* v206: border-box, so a change of the home bar space alone is seen too */}}catch(e){}
   try{window.addEventListener('resize',function(){tipFit()});new MutationObserver(function(){tipFit()}).observe(document.body,{attributes:true,attributeFilter:['class']})}catch(e){}
   var MIC_TIP='Captions run a few seconds behind to fully understand each sentence before translating.',MIC_LOW='Speaker is far from the microphone. Some words may be missed.';
   var LOWS={at:0,n:0,v:0,sum:0,low:0,good:0,quiet:0,on:false};
