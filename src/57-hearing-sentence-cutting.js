@@ -20,6 +20,27 @@
     if(forced&&lastWord>=0&&nf&&!/^\s/.test(nf)&&!/\s$/.test(String(tk[tk.length-1][0])))return lastWord; // the last word is still being heard: it goes with the next piece
     return -1;
   }
+  // v208: Mina 2027-01-01: "sometimes the speaker doesn't pause as much". A finished Arabic sentence of 5+ words is shown as soon as the next one begins, with no pause needed.
+  // Returns the last token of the newest such sentence, -2 when it is everything final so far and the next sentence is already being heard, else -1.
+  // Never inside a quotation or right at its closing mark, never after a joining word or dots, never after a number ("verse 3.").
+  function sxStopAr(tk,nf){
+    var acc='',best=-1,lat=0,let_=0,i,x;
+    for(i=0;i<tk.length;i++){x=String(tk[i][0]);lat+=(x.match(/[A-Za-z]/g)||[]).length;let_+=(x.match(/[A-Za-z\u0600-\u06FF]/g)||[]).length}
+    if(!let_||lat/let_>0.3)return -1; // Arabic only
+    for(i=0;i<tk.length;i++){x=String(tk[i][0]);acc+=x;var last=i===tk.length-1,nx=last?String(nf||''):String(tk[i+1][0]);
+      if(!nx.trim()||(!/^\s/.test(nx)&&!/\s$/.test(x)))continue; // nothing new has begun, or this word goes on
+      var rest=(tk.slice(i+1).map(function(y){return y[0]}).join('')+String(nf||'')).replace(/\s+/g,' ').trim();
+      if(!/[A-Za-z\u0621-\u064A]/.test(rest)||/^["'\u00BB\u201D\u2019)\]]/.test(rest)||/^(\u0622|\u0627)\u0645\u064A\u0646/.test(rest))continue; // an Amen stays with its sentence
+      if(['آمين','امين','يعني','بس','آه','اه'].some(function(w){return w.indexOf(rest.replace(/[.\u060C,\u061F!]+$/,''))===0}))continue; // could still be Amen or a filler word: wait for the next word
+      var head=acc.replace(/\s+/g,' ').trim();
+      if(!/[^.!?\u061F\s][.!?\u061F]$/.test(head)||/[\d\u0660-\u0669][.]$/.test(head))continue;
+      if(head.split(' ').length<5)continue;
+      if((head.match(/"/g)||[]).length%2||(head.match(/[\u00AB\u201C]/g)||[]).length>(head.match(/[\u00BB\u201D]/g)||[]).length)continue;
+      if(/(^|\s)(من|في|على|إلى|الى|عن|مع|و|أو|ان|أن|إن|اللي|الذي|التي|لكن|زي|كان|لما|عشان|علشان|حتى|ثم|بعد|قبل)[.!?\u061F]$/.test(head))continue;
+      best=last?-2:i;
+    }
+    return best;
+  }
   function sxCommaAt(tk){ // v136: the last comma in the Arabic heard so far with at least 5 words before it; -2 means the comma is at the very end (close all of it)
     var acc='',best=-1,lat=0,let_=0,i,x;
     for(i=0;i<tk.length;i++){x=String(tk[i][0]);lat+=(x.match(/[A-Za-z]/g)||[]).length;let_+=(x.match(/[A-Za-z\u0600-\u06FF]/g)||[]).length}
@@ -107,6 +128,11 @@
       if(op){dbg('STREAM opening prayer shown at its Amen, no wait for the pause');clearTimeout(SX.holdT);SX.heldAt=0;sxClose(fa);if(tailR)render();return}}
     if(fa&&!end&&SX.tk&&SX.tk.length>3){var ci=sxCutAt(SX.tk,nw>=26,SX.nfAr);if(ci>=0&&sxSplit(ci)){if(tailR)render();return}}
     if(fa&&!end&&SX.tk&&SX.tk.length>3&&(nw>=12||(nw>=8&&SX.t0&&Date.now()-SX.t0>4000))){var be=sxBreakEn(SX.tk);if(be>=0){var ne1=SX.noEn;SX.noEn=true;if(sxSplit(be)){dbg('STREAM long English sentence cut at a natural break ('+nw+' words)');if(tailR)render();return}SX.noEn=ne1}}
+    // v208: a finished Arabic sentence goes up once the next one has begun (sxStopAr). A Bible verse or fixed prayer still being said is left whole.
+    if(fa&&!end&&DIR!=='ea'&&nw>=5&&SX.tk&&SX.tk.length){var sa=sxStopAr(SX.tk,SX.nfAr);if(sa!==-1){var sh=sa===-2?fa:SX.tk.slice(0,sa+1).map(function(x){return x[0]}).join('').replace(/\s+/g,' ').trim();
+      if(!sxLibMid(sh)){var ne2=SX.noEn;SX.noEn=true;
+        if(sa===-2){dbg('STREAM finished sentence shown, the next one has begun ('+nw+' words)');sxClose(fa);if(tailR)render();return}
+        if(sxSplit(sa)){dbg('STREAM finished sentence shown, the next one has begun');if(tailR)render();return}SX.noEn=ne2}}}
     // v136: a long Arabic sentence (a prayer joined by commas) no longer waits for its very end: once it has 10 words or has run 6 s, it closes at a comma, so each clause shows in a few seconds
     if(fa&&!end&&SX.tk&&SX.tk.length>3&&(nw>=10||(SX.t0&&Date.now()-SX.t0>6000))){var cc=sxCommaAt(SX.tk);if(cc!==-1){var hd=cc===-2?fa:SX.tk.slice(0,cc+1).map(function(x){return x[0]}).join('').replace(/\s+/g,' ').trim();if(sxLibMid(hd))cc=-1} /* v137: a Bible verse or a fixed prayer is never cut in the middle, or its English would be shown twice */if(cc===-2){SX.noEn=true;dbg('STREAM long sentence closed at a comma ('+nw+' words)');SXHEAD=true;sxClose(fa);SXHEAD=false;if(tailR)render();return}if(cc>=0){var ne0=SX.noEn;SX.noEn=true;SXHEAD=true;var okc=sxSplit(cc);SXHEAD=false;if(okc){dbg('STREAM long sentence cut at a comma');if(tailR)render();return}SX.noEn=ne0}}
     // v180: Mina 2026-12-12: 'قال لي: "... منك." ربك' closed with ربك, the first word of the next sentence ('Your Lord healed you'), stuck on the end, so the next line lost it.
