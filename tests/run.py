@@ -224,10 +224,12 @@ async def main():
         r = await stream("sermon", vis=1); L = r["lines"]
         check("sentence cut at a comma: the second half is added into the same box", r["heads"] >= 1 and r["joins"] >= 1 and L[-1]["en"] and L[-1]["en"][1:] in r["box"] and L[-2]["en"][1:12] in r["box"], [r["box"], r["heads"], r["joins"]])
         # v208: Mina 2027-01-01 "sometimes the speaker doesn't pause as much"
-        r = await stream("nopause"); L = r["lines"]
-        check("Arabic with no pause: each finished sentence is its own line, every word kept, none lost", len(L) == 3 and L[0]["ar"].endswith("داود النبي.") and L[1]["ar"].startswith("داود النبي ده") and all(l["en"] for l in L) and r["lost"] == 0 and " ".join(l["ar"] for l in L).split() == SC["nopause"]["ar"].replace(" <end>", "").split(), [l["ar"] for l in L])
+        r = await stream("nopause"); L = r["lines"]  # v209: short sentences said quickly stay together, the translator sees them as one thought
+        check("Arabic with no pause, said quickly: the first two sentences stay together", len(L) == 2 and L[0]["ar"].startswith("النهارده") and L[0]["ar"].endswith("المقدس.") and all(l["en"] for l in L), [l["ar"] for l in L])
+        r = await stream("nopause", gap=350); L = r["lines"]  # a slow speaker: the caption has waited 7 s
+        check("Arabic with no pause, 7 s waited: each finished sentence is its own line, every word kept, none lost", len(L) == 3 and L[0]["ar"].endswith("داود النبي.") and L[1]["ar"].startswith("داود النبي ده") and all(l["en"] for l in L) and r["lost"] == 0 and " ".join(l["ar"] for l in L).split() == SC["nopause"]["ar"].replace(" <end>", "").split(), [l["ar"] for l in L])
         check("Arabic with no pause: no shifted draft or hint", all("no hint" in l["en"] and not l["draft"] for l in L), L)
-        r = await stream("maryctx"); L = r["lines"]
+        r = await stream("maryctx", gap=600); L = r["lines"]
         check("humility is still repaired when its sentence is shown alone, Mary being in the sentence before", len(L) == 3 and "الاتضاع" in L[1]["ar"], [l["ar"] for l in L])
         pg = await page(); st = await pg.evaluate("""()=>{const s=window.__h.stopAr;return [
           s('النهارده يا أحبائي هنتكلم على داود النبي.',' داو'), s('النهارده يا أحبائي هنتكلم على داود النبي.',''), s('النهارده يا أحبائي هنتكلم على داود النبي. داود كان',''),
