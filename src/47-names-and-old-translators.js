@@ -121,6 +121,21 @@
     return '\n\nThe church corrected these similar lines before; keep the same wording and names where they apply:\n'+sc.slice(0,3).map(function(y){return y[1][0].slice(0,160)+' = '+y[1][1].slice(0,160)}).join('\n');
   }
   var GLRE={};
+  // v211: sentences the translator read the wrong way round in the 20 Dec 2026 church sermon. Each hint is sent only with a sentence that has that exact wording.
+  function meaningHints(ar,prev){var h=[],e='(?=[\\s.,،!؟?:]|$)',has=function(r){return new RegExp(r).test(ar)},last=String(prev||'').split('\n\n').pop().split('\n\u2192')[0]||(lines.length>1?String(lines[lines.length-2].ar||''):'');
+    if(has('(^|\\s)خالفت\\s+(ناموسك|الناموس|وصيتك|وصاياك|الوصية|شريعتك)'+e))h.push('\u062e\u0627\u0644\u0641\u062a here means "broke, transgressed", the opposite of keeping the law.');
+    if(has('(^|\\s)ما\\s+هو\\s+فيه?\\s+(?!ال|لل)'))h.push('\u0645\u0627 \u0647\u0648 \u0641\u064a here is Egyptian, most often "well, there is / there are". \u0645\u0627 is not a negation here: do not write "there is no" or "there are no".');
+    else if(/(^|\s)ما\s+هو[\s.،]*$/.test(last)&&/^\s*فيه?\s+(?!ال|لل)/.test(ar))h.push('He began this sentence with \u0645\u0627 \u0647\u0648 at the end of the line before. \u0645\u0627 \u0647\u0648 \u0641\u064a is Egyptian for "well, there is / there are", so the English starts with "Well, there are" or "Well, there is", not with "In". It is not a negation.');
+    if(/[.،!؟]\s*ما\s+هو[\s.،]*$/.test(ar))h.push('The last words \u0645\u0627 \u0647\u0648 only open his next sentence: leave them out of the English. They are not "What is".');
+    if(has('(^|\\s)لا،?\\s+(ه|ح)?تقول\\s')&&(ar.match(/(^|\s)(ه|ح)?تقول(?=\s)/g)||[]).length>=3&&!has('(^|\\s)(ولا|ما|متى|لا،?)\\s+(ه|ح)?تقول\\s.*\\sولا\\s+تقول'))h.push('Most likely the opening \u0644\u0627 is the answer "No," and he then lists the excuses a person gives: "No, you say ..., you say ...". Not "you do not say".');
+    if(has('(^|\\s)نظر\\s+إلى\\s+(يعني،?\\s+)?(محبتي|صلاتي|صيامي|خدمتي|اتضاع|تواضع)'))h.push('The one who looked is God: write "He looked at", never "it looked at", and keep the thing He looked at exactly as the speaker named it.');
+    if(has('(^|\\s)(مش|ليس|ليسوا|غير|لست)\\s+[أا]رضي'+e))h.push('\u0623\u0631\u0636\u064a here means "earthly" (the opposite of heavenly). It does not mean content or satisfied.');
+    if(has('(^|\\s)(سيدنا\\s+البابا|قداسة\\s+البابا)'+e)&&!has('البابا\\s+(شنودة|شنوده|تواضروس|كيرلس|أثناسيوس|ديسقورس|بطرس|مرقس)'))h.push('If no name follows "the Pope" in his words, write "the Pope" or "our Pope", without adding "late". Never leave a blank or a bracket for a name.');
+    return h.length?'\n\nAbout this sentence:\n'+h.join('\n'):''}
+  // v211: a placeholder the translator left for a word it did not have ("As Pope [name] said") never reaches the screen
+  function noPlaceholder(t){var s=String(t||'');if(!/\[[^\]]{0,40}\]|<(?:name|unknown|unclear)>/i.test(s)||/^\s*\[/.test(s)&&/\]\s*$/.test(s))return t;
+    var r=s.replace(/\b(?:(?:the|our)\s+)?Pope\s*(?:\[[^\]]{0,40}\]|<[a-z]+>)/gi,'the Pope').replace(/\s*(?:\[(?:the\s+)?(?:name|names|unknown|unclear|inaudible|word|missing|place|person|title|saint|number|book|verse|blank|\.{2,}|\u2026|\?)[^\]]{0,30}\]|<(?:name|unknown|unclear)>)/gi,'').replace(/\s+([.,!?;:])/g,'$1').replace(/\s{2,}/g,' ').trim();
+    r=r.charAt(0).toUpperCase()+r.slice(1);if(r!==s)dbg('TRANSLATED: a placeholder in brackets was taken out');return r||t}
   function groqGlossary(ar,prev){
     var hay=' '+normAr(prev+' '+ar)+' ',ex=[],cx=[];
     // whole words only (an attached "and / in / to / the" is allowed): before this, "forever" pulled in "the Father", "the field" pulled in "the truth" and "Benjamin" pulled in "Amen"
@@ -131,6 +146,7 @@
     if(ex.length)out+='\n\nTranslate these terms exactly this way:\n'+ex.join('\n');
     if(cx.length)out+='\n\nIn church context these words usually mean the following; use it when it fits the sentence:\n'+cx.join('\n');
     if(/(^|\s)[وفب]?(ال)?مفهوم\s+(يعني،?\s+|ده\s+|دا\s+)?(ال)?(مشوش|مشوه|خاط[ئي]|غلط|مغلوط|ناقص|غير)(?=[\s.,،!؟?:]|$)/.test(ar))out+='\n\nIn this sentence \u0645\u0641\u0647\u0648\u0645 is the noun "concept" or "idea", described by the word after it (a confused concept, a wrong idea). It does not mean "understood" here.'; // v210: 20 Dec 2026 sermon
+    try{out+=meaningHints(ar,prev)}catch(e){}
     try{out+=fewShots(ar)}catch(e){}
     return out;
   }
