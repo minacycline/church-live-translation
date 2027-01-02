@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v208">
+<meta name="build" content="v209">
 <base href="../../">
 <meta name="view" content="admin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2978,6 +2978,7 @@ body.running:not(.viewing):not(.noframe) #liveTag.weak,body.running.weakwifi:not
   // v208: Mina 2027-01-01: "sometimes the speaker doesn't pause as much". A finished Arabic sentence of 5+ words is shown as soon as the next one begins, with no pause needed.
   // Returns the last token of the newest such sentence, -2 when it is everything final so far and the next sentence is already being heard, else -1.
   // Never inside a quotation or right at its closing mark, never after a joining word or dots, never after a number ("verse 3.").
+  var SXSTOP_MS=7000; // v209: 5, 6 and 7 s were compared on the 20 Dec sermon at its real pace with the real translator: 5 and 6 made some lines wrong, 7 did not
   function sxStopAr(tk,nf){
     var acc='',best=-1,lat=0,let_=0,i,x;
     for(i=0;i<tk.length;i++){x=String(tk[i][0]);lat+=(x.match(/[A-Za-z]/g)||[]).length;let_+=(x.match(/[A-Za-z\u0600-\u06FF]/g)||[]).length}
@@ -3084,7 +3085,8 @@ body.running:not(.viewing):not(.noframe) #liveTag.weak,body.running.weakwifi:not
     if(fa&&!end&&SX.tk&&SX.tk.length>3){var ci=sxCutAt(SX.tk,nw>=26,SX.nfAr);if(ci>=0&&sxSplit(ci)){if(tailR)render();return}}
     if(fa&&!end&&SX.tk&&SX.tk.length>3&&(nw>=12||(nw>=8&&SX.t0&&Date.now()-SX.t0>4000))){var be=sxBreakEn(SX.tk);if(be>=0){var ne1=SX.noEn;SX.noEn=true;if(sxSplit(be)){dbg('STREAM long English sentence cut at a natural break ('+nw+' words)');if(tailR)render();return}SX.noEn=ne1}}
     // v208: a finished Arabic sentence goes up once the next one has begun (sxStopAr). A Bible verse or fixed prayer still being said is left whole.
-    if(fa&&!end&&DIR!=='ea'&&nw>=5&&SX.tk&&SX.tk.length){var sa=sxStopAr(SX.tk,SX.nfAr);if(sa!==-1){var sh=sa===-2?fa:SX.tk.slice(0,sa+1).map(function(x){return x[0]}).join('').replace(/\s+/g,' ').trim();
+    // v209: Mina 2027-01-01 "meet in middle, not that fast and not that slow, I don't want worse translation": only once this caption has been waiting SXSTOP_MS. Short sentences stay together, so the translator sees them as one thought.
+    if(fa&&!end&&DIR!=='ea'&&nw>=5&&SX.t0&&Date.now()-SX.t0>=SXSTOP_MS&&SX.tk&&SX.tk.length){var sa=sxStopAr(SX.tk,SX.nfAr);if(sa!==-1){var sh=sa===-2?fa:SX.tk.slice(0,sa+1).map(function(x){return x[0]}).join('').replace(/\s+/g,' ').trim();
       if(!sxLibMid(sh)){var ne2=SX.noEn;SX.noEn=true;
         if(sa===-2){dbg('STREAM finished sentence shown, the next one has begun ('+nw+' words)');sxClose(fa);if(tailR)render();return}
         if(sxSplit(sa)){dbg('STREAM finished sentence shown, the next one has begun');if(tailR)render();return}SX.noEn=ne2}}}
