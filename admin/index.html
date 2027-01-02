@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="build" content="v207">
+<meta name="build" content="v210">
 <base href="../">
 <meta name="view" content="admin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1730,6 +1730,7 @@ body.running:not(.viewing):not(.noframe) #liveTag.weak,body.running.weakwifi:not
     if(ng.length)out+='\n\nThese words are not normal Arabic and sound like Bible names; they were almost certainly misheard as these names, so use the name unless the sentence clearly means something else: '+ng.map(function(x){return x[0]+' = '+x[1]+' ('+x[2]+')'}).join('; ');
     if(ex.length)out+='\n\nTranslate these terms exactly this way:\n'+ex.join('\n');
     if(cx.length)out+='\n\nIn church context these words usually mean the following; use it when it fits the sentence:\n'+cx.join('\n');
+    if(/(^|\s)[وفب]?(ال)?مفهوم\s+(يعني،?\s+|ده\s+|دا\s+)?(ال)?(مشوش|مشوه|خاط[ئي]|غلط|مغلوط|ناقص|غير)(?=[\s.,،!؟?:]|$)/.test(ar))out+='\n\nIn this sentence \u0645\u0641\u0647\u0648\u0645 is the noun "concept" or "idea", described by the word after it (a confused concept, a wrong idea). It does not mean "understood" here.'; // v210: 20 Dec 2026 sermon
     try{out+=fewShots(ar)}catch(e){}
     return out;
   }
@@ -2808,13 +2809,18 @@ body.running:not(.viewing):not(.noframe) #liveTag.weak,body.running.weakwifi:not
         return m});
     }catch(e){return txt}
   }
+  // v208: sentences are shown sooner now, so "the next point is humility" can stand alone, without "the Virgin Mary" that follows: the last 6 sentences (2 minutes) and the words being heard count too
+  function saidNear(re){try{var t=lines.slice(-6).filter(function(l){return Date.now()-(l.t0||0)<120000}).map(function(l){return l.ar||''}).join(' ')+' '+(SX.ar||'')+(SX.nfAr||'');return re.test(t)}catch(e){return false}}
+  function maryNear(){return saidNear(/العذراء|مريم/)}
   function fixNames0(txt){
     txt=monthRepair(txt);
     txt=txt.replace(/(^|\s)سرا[بج]\s+لرجل[يى]?\s+كلامك/g,function(m,a){if(/سراج لرجلي كلامك/.test(m))return m;dbg('WORD repaired: a lamp to my feet (Psalm 119:105)');return a+'سراج لرجلي كلامك'}); // v157: Sermon Debug, 22 Nov 2026
     // v193: Sermon Debug, 20 Dec 2026 (sermon on the Virgin Mary): humility heard as "being informed" three times, "Behold" heard as a question twice, "dug through the roof" heard as a title
-    if(/العذراء|مريم|أمته|أمتة/.test(txt)){txt=txt.replace(/(^|\s)([وبلف]?)(ال)?[اإ]طلاع(?=[\s.,،!؟?:]|$)/g,function(m,a,w,l){dbg('WORD repaired: humility (heard as being informed)');return a+w+(l||'')+'اتضاع'}).replace(/(^|\s)(ك[اأ]نت\s+)مطلع[ةه](?=[\s.,،!؟?:]|$)/g,function(m,a,b){dbg('WORD repaired: humble (heard as well-informed)');return a+b+'متضعة'})}
+    if(/العذراء|مريم|أمته|أمتة/.test(txt)||(!/طلاع\s+على/.test(txt)&&maryNear())){txt=txt.replace(/(^|\s)([وبلف]?)(ال)?[اإ]طلاع(?=[\s.,،!؟?:]|$)/g,function(m,a,w,l){dbg('WORD repaired: humility (heard as being informed)');return a+w+(l||'')+'اتضاع'}).replace(/(^|\s)(ك[اأ]نت\s+)مطلع[ةه](?=[\s.,،!؟?:]|$)/g,function(m,a,b){dbg('WORD repaired: humble (heard as well-informed)');return a+b+'متضعة'})}
     txt=txt.replace(/(^|\s)هل(\s+(?:ال)?عذراء\s+(?:ت|س)?تحبل)/g,function(m,a,b){dbg('WORD repaired: Behold, the virgin shall conceive (Isaiah 7:14)');return a+'ها'+b}).replace(/(^|\s)هل(\s+[أا]نت[يِ]?\s+(?:س|ح)?تحبلين)/g,function(m,a,b){dbg('WORD repaired: Behold, you will conceive (Luke 1:31)');return a+'ها'+b});
     txt=txt.replace(/(^|\s)(ها\s+(?:(?:ال)?عذراء|[أا]نت[يِ]?)\s+[^؟?.!]*?)[؟?]/g,'$1$2.'); // a verse, not a question
+    // v210: 20 Dec 2026 sermon: "the Virgin did not preach" (لم تعظ) heard as "did not console" (لم تعز), right after "service is not preaching". Repaired only when preaching is being talked about and nobody is being consoled
+    if(/(^|\s)لم،?\s+[تي]عز(?=[\s.,،!؟?:]|$)/.test(txt)&&!/عزاء|تعزي|يعزي|تعزية|حزن|حزين|حزان|وفاة|متوفي|الميت/.test(txt)&&(/وعظ|واعظ/.test(txt)||saidNear(/وعظ|واعظ/)))txt=txt.replace(/(^|\s)(لم،?\s+[تي]ع)ز(?=[\s.,،!؟?:]|$)/g,function(m,a,b){dbg('WORD repaired: did not preach (heard as did not console)');return a+b+'ظ'});
     txt=txt.replace(/(^|\s)و?لقب(وا)?\s+(ال)?سقف/g,function(m,a){dbg('WORD repaired: they dug through the roof (Mark 2:4)');return a+'ونقبوا السقف'});
     // v144: mishearings from the 2026-11-20 sermon (the first one also on 2026-11-18)
     txt=txt.replace(/(^|\s)(?:ه[اآأ]|ل[اآأ]|[آأ])رس(\s+الحيا[ةه]\s+ال[أا]بدي[ةه])/g,function(m,a,b){dbg('WORD repaired: inherit eternal life');return a+'لأرث'+b});
@@ -2972,6 +2978,28 @@ body.running:not(.viewing):not(.noframe) #liveTag.weak,body.running.weakwifi:not
     if(forced&&lastWord>=0&&nf&&!/^\s/.test(nf)&&!/\s$/.test(String(tk[tk.length-1][0])))return lastWord; // the last word is still being heard: it goes with the next piece
     return -1;
   }
+  // v208: Mina 2027-01-01: "sometimes the speaker doesn't pause as much". A finished Arabic sentence of 5+ words is shown as soon as the next one begins, with no pause needed.
+  // Returns the last token of the newest such sentence, -2 when it is everything final so far and the next sentence is already being heard, else -1.
+  // Never inside a quotation or right at its closing mark, never after a joining word or dots, never after a number ("verse 3.").
+  var SXSTOP_MS=7000; // v209: 5, 6 and 7 s were compared on the 20 Dec sermon at its real pace with the real translator: 5 and 6 made some lines wrong, 7 did not
+  function sxStopAr(tk,nf){
+    var acc='',best=-1,lat=0,let_=0,i,x;
+    for(i=0;i<tk.length;i++){x=String(tk[i][0]);lat+=(x.match(/[A-Za-z]/g)||[]).length;let_+=(x.match(/[A-Za-z\u0600-\u06FF]/g)||[]).length}
+    if(!let_||lat/let_>0.3)return -1; // Arabic only
+    for(i=0;i<tk.length;i++){x=String(tk[i][0]);acc+=x;var last=i===tk.length-1,nx=last?String(nf||''):String(tk[i+1][0]);
+      if(!nx.trim()||(!/^\s/.test(nx)&&!/\s$/.test(x)))continue; // nothing new has begun, or this word goes on
+      var rest=(tk.slice(i+1).map(function(y){return y[0]}).join('')+String(nf||'')).replace(/\s+/g,' ').trim();
+      if(!/[A-Za-z\u0621-\u064A]/.test(rest)||/^["'\u00BB\u201D\u2019)\]]/.test(rest)||/^(\u0622|\u0627)\u0645\u064A\u0646/.test(rest))continue; // an Amen stays with its sentence
+      if(['آمين','امين','يعني','بس','آه','اه'].some(function(w){return w.indexOf(rest.replace(/[.\u060C,\u061F!]+$/,''))===0}))continue; // could still be Amen or a filler word: wait for the next word
+      var head=acc.replace(/\s+/g,' ').trim();
+      if(!/[^.!?\u061F\s][.!?\u061F]$/.test(head)||/[\d\u0660-\u0669][.]$/.test(head))continue;
+      if(head.split(' ').length<5)continue;
+      if((head.match(/"/g)||[]).length%2||(head.match(/[\u00AB\u201C]/g)||[]).length>(head.match(/[\u00BB\u201D]/g)||[]).length)continue;
+      if(/(^|\s)(من|في|على|إلى|الى|عن|مع|و|أو|ان|أن|إن|اللي|الذي|التي|لكن|زي|كان|لما|عشان|علشان|حتى|ثم|بعد|قبل)[.!?\u061F]$/.test(head))continue;
+      best=last?-2:i;
+    }
+    return best;
+  }
   function sxCommaAt(tk){ // v136: the last comma in the Arabic heard so far with at least 5 words before it; -2 means the comma is at the very end (close all of it)
     var acc='',best=-1,lat=0,let_=0,i,x;
     for(i=0;i<tk.length;i++){x=String(tk[i][0]);lat+=(x.match(/[A-Za-z]/g)||[]).length;let_+=(x.match(/[A-Za-z\u0600-\u06FF]/g)||[]).length}
@@ -3059,6 +3087,12 @@ body.running:not(.viewing):not(.noframe) #liveTag.weak,body.running.weakwifi:not
       if(op){dbg('STREAM opening prayer shown at its Amen, no wait for the pause');clearTimeout(SX.holdT);SX.heldAt=0;sxClose(fa);if(tailR)render();return}}
     if(fa&&!end&&SX.tk&&SX.tk.length>3){var ci=sxCutAt(SX.tk,nw>=26,SX.nfAr);if(ci>=0&&sxSplit(ci)){if(tailR)render();return}}
     if(fa&&!end&&SX.tk&&SX.tk.length>3&&(nw>=12||(nw>=8&&SX.t0&&Date.now()-SX.t0>4000))){var be=sxBreakEn(SX.tk);if(be>=0){var ne1=SX.noEn;SX.noEn=true;if(sxSplit(be)){dbg('STREAM long English sentence cut at a natural break ('+nw+' words)');if(tailR)render();return}SX.noEn=ne1}}
+    // v208: a finished Arabic sentence goes up once the next one has begun (sxStopAr). A Bible verse or fixed prayer still being said is left whole.
+    // v209: Mina 2027-01-01 "meet in middle, not that fast and not that slow, I don't want worse translation": only once this caption has been waiting SXSTOP_MS. Short sentences stay together, so the translator sees them as one thought.
+    if(fa&&!end&&DIR!=='ea'&&nw>=5&&SX.t0&&Date.now()-SX.t0>=SXSTOP_MS&&SX.tk&&SX.tk.length){var sa=sxStopAr(SX.tk,SX.nfAr);if(sa!==-1){var sh=sa===-2?fa:SX.tk.slice(0,sa+1).map(function(x){return x[0]}).join('').replace(/\s+/g,' ').trim();
+      if(!sxLibMid(sh)){var ne2=SX.noEn;SX.noEn=true;
+        if(sa===-2){dbg('STREAM finished sentence shown, the next one has begun ('+nw+' words)');sxClose(fa);if(tailR)render();return}
+        if(sxSplit(sa)){dbg('STREAM finished sentence shown, the next one has begun');if(tailR)render();return}SX.noEn=ne2}}}
     // v136: a long Arabic sentence (a prayer joined by commas) no longer waits for its very end: once it has 10 words or has run 6 s, it closes at a comma, so each clause shows in a few seconds
     if(fa&&!end&&SX.tk&&SX.tk.length>3&&(nw>=10||(SX.t0&&Date.now()-SX.t0>6000))){var cc=sxCommaAt(SX.tk);if(cc!==-1){var hd=cc===-2?fa:SX.tk.slice(0,cc+1).map(function(x){return x[0]}).join('').replace(/\s+/g,' ').trim();if(sxLibMid(hd))cc=-1} /* v137: a Bible verse or a fixed prayer is never cut in the middle, or its English would be shown twice */if(cc===-2){SX.noEn=true;dbg('STREAM long sentence closed at a comma ('+nw+' words)');SXHEAD=true;sxClose(fa);SXHEAD=false;if(tailR)render();return}if(cc>=0){var ne0=SX.noEn;SX.noEn=true;SXHEAD=true;var okc=sxSplit(cc);SXHEAD=false;if(okc){dbg('STREAM long sentence cut at a comma');if(tailR)render();return}SX.noEn=ne0}}
     // v180: Mina 2026-12-12: 'قال لي: "... منك." ربك' closed with ربك, the first word of the next sentence ('Your Lord healed you'), stuck on the end, so the next line lost it.
