@@ -122,9 +122,11 @@
   }
   var GLRE={};
   // v211: sentences the translator read the wrong way round in the 20 Dec 2026 church sermon. Each hint is sent only with a sentence that has that exact wording.
-  function meaningHints(ar,prev){var h=[],e='(?=[\\s.,،!؟?:]|$)',has=function(r){return new RegExp(r).test(ar)};
+  function meaningHints(ar,prev){var h=[],e='(?=[\\s.,،!؟?:]|$)',has=function(r){return new RegExp(r).test(ar)},last=String(prev||'').split('\n\n').pop().split('\n\u2192')[0]||(lines.length>1?String(lines[lines.length-2].ar||''):'');
     if(has('(^|\\s)خالفت\\s+(ناموسك|الناموس|وصيتك|وصاياك|الوصية|شريعتك)'+e))h.push('\u062e\u0627\u0644\u0641\u062a here means "broke, transgressed", the opposite of keeping the law.');
-    if(has('(^|\\s)ما\\s+هو\\s+فيه?\\s+(?!ال|لل)')||/(^|\s)ما\s+هو[\s.،]*$/.test(String(prev||''))&&/^\s*فيه?\s+(?!ال|لل)/.test(ar))h.push('\u0645\u0627 \u0647\u0648 \u0641\u064a here is Egyptian, most often "well, there is / there are". \u0645\u0627 is not a negation here: do not write "there is no" or "there are no".');
+    if(has('(^|\\s)ما\\s+هو\\s+فيه?\\s+(?!ال|لل)'))h.push('\u0645\u0627 \u0647\u0648 \u0641\u064a here is Egyptian, most often "well, there is / there are". \u0645\u0627 is not a negation here: do not write "there is no" or "there are no".');
+    else if(/(^|\s)ما\s+هو[\s.،]*$/.test(last)&&/^\s*فيه?\s+(?!ال|لل)/.test(ar))h.push('He began this sentence with \u0645\u0627 \u0647\u0648 at the end of the line before. \u0645\u0627 \u0647\u0648 \u0641\u064a is Egyptian for "well, there is / there are", so the English starts with "Well, there are" or "Well, there is", not with "In". It is not a negation.');
+    if(/[.،!؟]\s*ما\s+هو[\s.،]*$/.test(ar))h.push('The last words \u0645\u0627 \u0647\u0648 only open his next sentence: leave them out of the English. They are not "What is".');
     if(has('(^|\\s)لا،?\\s+(ه|ح)?تقول\\s')&&(ar.match(/(^|\s)(ه|ح)?تقول(?=\s)/g)||[]).length>=3&&!has('(^|\\s)(ولا|ما|متى|لا،?)\\s+(ه|ح)?تقول\\s.*\\sولا\\s+تقول'))h.push('Most likely the opening \u0644\u0627 is the answer "No," and he then lists the excuses a person gives: "No, you say ..., you say ...". Not "you do not say".');
     if(has('(^|\\s)نظر\\s+إلى\\s+(يعني،?\\s+)?(محبتي|صلاتي|صيامي|خدمتي|اتضاع|تواضع)'))h.push('The one who looked is God: write "He looked at", never "it looked at", and keep the thing He looked at exactly as the speaker named it.');
     if(has('(^|\\s)(مش|ليس|ليسوا|غير|لست)\\s+[أا]رضي'+e))h.push('\u0623\u0631\u0636\u064a here means "earthly" (the opposite of heavenly). It does not mean content or satisfied.');
