@@ -223,6 +223,14 @@ async def main():
         check("sermon sentence: 4 pieces, all translated", len(L) == 4 and all(l["en"] for l in L), L)
         r = await stream("sermon", vis=1); L = r["lines"]
         check("sentence cut at a comma: the second half is added into the same box", r["heads"] >= 1 and r["joins"] >= 1 and L[-1]["en"] and L[-1]["en"][1:] in r["box"] and L[-2]["en"][1:12] in r["box"], [r["box"], r["heads"], r["joins"]])
+        # v210: Mina 2027-01-01 "I care about correct words"
+        pg = await page(); wd = await pg.evaluate("""()=>{const H=window.__h,L=H.lines(),f=t=>H.fix0(t),o={};
+          o.alone=f('العذراء لم تعز، ما قالتش كلمة.');
+          L.push({ar:'الخدمة مش وعظ.',en:'The service is not preaching.',t0:Date.now(),t1:Date.now()});
+          o.near=f('العذراء لم تعز، ما قالتش كلمة.');o.twice=f('العذراء لم، لم تعز، لكن كانت خادمة');o.visit=f('رايح تعزي ناس أو تزور واحد مريض');o.grief=f('راح بيت الميت ولم يعز أهله');
+          o.c1=/noun "concept"/.test(H.gloss('وده مفهوم يعني مشوش عند الكثيرين مننا.'));o.c2=/noun "concept"/.test(H.gloss('الكلام ده مفهوم يا أحبائي.'));return o}"""); await pg.close()
+        check("did not preach is repaired only when preaching is the subject; consoling people is left alone", "لم تعز" in wd["alone"] and "لم تعظ" in wd["near"] and "لم تعظ" in wd["twice"] and "تعزي ناس" in wd["visit"] and "لم يعز" in wd["grief"], wd)
+        check("a confused concept: the translator is told it is a noun; 'this is understood' is left alone", wd["c1"] and not wd["c2"], wd)
         # v208: Mina 2027-01-01 "sometimes the speaker doesn't pause as much"
         r = await stream("nopause"); L = r["lines"]  # v209: short sentences said quickly stay together, the translator sees them as one thought
         check("Arabic with no pause, said quickly: the first two sentences stay together", len(L) == 2 and L[0]["ar"].startswith("النهارده") and L[0]["ar"].endswith("المقدس.") and all(l["en"] for l in L), [l["ar"] for l in L])
