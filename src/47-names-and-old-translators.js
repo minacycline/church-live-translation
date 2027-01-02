@@ -130,6 +130,7 @@
     if(ng.length)out+='\n\nThese words are not normal Arabic and sound like Bible names; they were almost certainly misheard as these names, so use the name unless the sentence clearly means something else: '+ng.map(function(x){return x[0]+' = '+x[1]+' ('+x[2]+')'}).join('; ');
     if(ex.length)out+='\n\nTranslate these terms exactly this way:\n'+ex.join('\n');
     if(cx.length)out+='\n\nIn church context these words usually mean the following; use it when it fits the sentence:\n'+cx.join('\n');
+    if(/(^|\s)[وفب]?(ال)?مفهوم\s+(يعني،?\s+|ده\s+|دا\s+)?(ال)?(مشوش|مشوه|خاط[ئي]|غلط|مغلوط|ناقص|غير)(?=[\s.,،!؟?:]|$)/.test(ar))out+='\n\nIn this sentence \u0645\u0641\u0647\u0648\u0645 is the noun "concept" or "idea", described by the word after it (a confused concept, a wrong idea). It does not mean "understood" here.'; // v210: 20 Dec 2026 sermon
     try{out+=fewShots(ar)}catch(e){}
     return out;
   }

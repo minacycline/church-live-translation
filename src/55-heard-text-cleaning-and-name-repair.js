@@ -116,7 +116,8 @@
     }catch(e){return txt}
   }
   // v208: sentences are shown sooner now, so "the next point is humility" can stand alone, without "the Virgin Mary" that follows: the last 6 sentences (2 minutes) and the words being heard count too
-  function maryNear(){try{var t=lines.slice(-6).filter(function(l){return Date.now()-(l.t0||0)<120000}).map(function(l){return l.ar||''}).join(' ')+' '+(SX.ar||'')+(SX.nfAr||'');return /العذراء|مريم/.test(t)}catch(e){return false}}
+  function saidNear(re){try{var t=lines.slice(-6).filter(function(l){return Date.now()-(l.t0||0)<120000}).map(function(l){return l.ar||''}).join(' ')+' '+(SX.ar||'')+(SX.nfAr||'');return re.test(t)}catch(e){return false}}
+  function maryNear(){return saidNear(/العذراء|مريم/)}
   function fixNames0(txt){
     txt=monthRepair(txt);
     txt=txt.replace(/(^|\s)سرا[بج]\s+لرجل[يى]?\s+كلامك/g,function(m,a){if(/سراج لرجلي كلامك/.test(m))return m;dbg('WORD repaired: a lamp to my feet (Psalm 119:105)');return a+'سراج لرجلي كلامك'}); // v157: Sermon Debug, 22 Nov 2026
@@ -124,6 +125,8 @@
     if(/العذراء|مريم|أمته|أمتة/.test(txt)||(!/طلاع\s+على/.test(txt)&&maryNear())){txt=txt.replace(/(^|\s)([وبلف]?)(ال)?[اإ]طلاع(?=[\s.,،!؟?:]|$)/g,function(m,a,w,l){dbg('WORD repaired: humility (heard as being informed)');return a+w+(l||'')+'اتضاع'}).replace(/(^|\s)(ك[اأ]نت\s+)مطلع[ةه](?=[\s.,،!؟?:]|$)/g,function(m,a,b){dbg('WORD repaired: humble (heard as well-informed)');return a+b+'متضعة'})}
     txt=txt.replace(/(^|\s)هل(\s+(?:ال)?عذراء\s+(?:ت|س)?تحبل)/g,function(m,a,b){dbg('WORD repaired: Behold, the virgin shall conceive (Isaiah 7:14)');return a+'ها'+b}).replace(/(^|\s)هل(\s+[أا]نت[يِ]?\s+(?:س|ح)?تحبلين)/g,function(m,a,b){dbg('WORD repaired: Behold, you will conceive (Luke 1:31)');return a+'ها'+b});
     txt=txt.replace(/(^|\s)(ها\s+(?:(?:ال)?عذراء|[أا]نت[يِ]?)\s+[^؟?.!]*?)[؟?]/g,'$1$2.'); // a verse, not a question
+    // v210: 20 Dec 2026 sermon: "the Virgin did not preach" (لم تعظ) heard as "did not console" (لم تعز), right after "service is not preaching". Repaired only when preaching is being talked about and nobody is being consoled
+    if(/(^|\s)لم،?\s+[تي]عز(?=[\s.,،!؟?:]|$)/.test(txt)&&!/عزاء|تعزي|يعزي|تعزية|حزن|حزين|حزان|وفاة|متوفي|الميت/.test(txt)&&(/وعظ|واعظ/.test(txt)||saidNear(/وعظ|واعظ/)))txt=txt.replace(/(^|\s)(لم،?\s+[تي]ع)ز(?=[\s.,،!؟?:]|$)/g,function(m,a,b){dbg('WORD repaired: did not preach (heard as did not console)');return a+b+'ظ'});
     txt=txt.replace(/(^|\s)و?لقب(وا)?\s+(ال)?سقف/g,function(m,a){dbg('WORD repaired: they dug through the roof (Mark 2:4)');return a+'ونقبوا السقف'});
     // v144: mishearings from the 2026-11-20 sermon (the first one also on 2026-11-18)
     txt=txt.replace(/(^|\s)(?:ه[اآأ]|ل[اآأ]|[آأ])رس(\s+الحيا[ةه]\s+ال[أا]بدي[ةه])/g,function(m,a,b){dbg('WORD repaired: inherit eternal life');return a+'لأرث'+b});
